@@ -46,7 +46,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint Frontend
-        run: pnpm run lint
+        # Treat every lint warning as an error so CI fails on warnings too.
+        run: pnpm run lint -- --max-warnings 0
 
       - name: Build Frontend
         run: pnpm run build

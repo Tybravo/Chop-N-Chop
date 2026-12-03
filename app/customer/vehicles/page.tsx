@@ -43,7 +43,6 @@ export default function VehiclesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [dialog, setDialog] = useState<VehicleDialog>(null);
-  const [editingVehicle, setEditingVehicle] = useState<SavedVehicle | null>(null);
   const [menuVehicleId, setMenuVehicleId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyVehicleForm);
   const [formError, setFormError] = useState("");
