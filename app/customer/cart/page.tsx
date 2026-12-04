@@ -13,7 +13,7 @@ export default function CartPage() {
 
   // --- Global Store State ---
   const { items: cartItems, updateQuantity, removeItem } = useCartStore();
-  const { resolvedZone, deliveryFee: contextDeliveryFee, location } = useOrderContext();
+  const { resolvedZone, deliveryFee: contextDeliveryFee } = useOrderContext();
 
   // --- Local UI State ---
   const [selectedAddress, setSelectedAddress] = useState(1);
@@ -37,7 +37,6 @@ export default function CartPage() {
   
   // --- Address State (Specific location within the pre-selected Zone) ---
   const [addresses, setAddresses] = useState<{ id: number; type: string; location: string }[]>([]);
-  const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
 
   useEffect(() => {
     const fetchAddresses = async () => {
@@ -53,8 +52,6 @@ export default function CartPage() {
         }
       } catch (err) {
         console.error("Failed to fetch addresses", err);
-      } finally {
-        setIsLoadingAddresses(false);
       }
     };
     fetchAddresses();
