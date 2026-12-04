@@ -99,7 +99,6 @@ export default function VehiclesPage() {
 
   const openAddVehicle = () => {
     setDialog("add");
-    setEditingVehicle(null);
     setForm(emptyVehicleForm);
     setFormError("");
     setStatusMessage("");
@@ -114,7 +113,6 @@ export default function VehiclesPage() {
   const closeDialog = () => {
     if (isSaving) return;
     setDialog(null);
-    setEditingVehicle(null);
     setFormError("");
   };
 
