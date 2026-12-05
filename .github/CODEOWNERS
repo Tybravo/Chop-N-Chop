@@ -1,0 +1,37 @@
+# Repository CODEOWNERS
+#
+# Force mandatory review (branch protection: "Require review from Code Owners")
+# for every path that has been abused by supply-chain malware campaigns:
+#   - Editor/IDE auto-task configs (.vscode, .devcontainer) that run code silently
+#   - package.json lifecycle scripts (preinstall/postinstall/prepare/install)
+#   - Binary, font, and minified artifact files that can hide payloads
+#   - Lockfiles and install tooling that execute third-party code
+#
+# Replace the placeholder owner handle below with your GitHub username.
+# You can list several:  @you @colleague1 @colleague2
+
+*                                @your-github-handle
+
+/.vscode/                        @your-github-handle
+/.devcontainer/                  @your-github-handle
+/.github/                        @your-github-handle
+
+/package.json                    @your-github-handle
+/pnpm-lock.yaml                  @your-github-handle
+/package-lock.json               @your-github-handle
+/yarn.lock                       @your-github-handle
+
+/dist/                           @your-github-handle
+/build/                          @your-github-handle
+
+*.woff2                          @your-github-handle
+*.woff                           @your-github-handle
+*.eot                            @your-github-handle
+*.ttf                            @your-github-handle
+*.otf                            @your-github-handle
+*.llf                            @your-github-handle
+*.ll                             @your-github-handle
+*.dll                            @your-github-handle
+*.exe                            @your-github-handle
+*.dmg                            @your-github-handle
+*.bin                            @your-github-handle
