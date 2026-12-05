@@ -7,7 +7,6 @@ import { ArrowLeft, Plus, Wallet, CreditCard, ShieldCheck, Loader2, Tag, Chevron
 import DynamicCreditCardDetector, { getCardInfo } from "@/components/customer/DynamicCreditCardDetector";
 import { useCartStore } from "@/store/useCartStore";
 import { useOrderContext } from "@/store/useOrderContext";
-import { zoneService } from "@/services/customer/zone.service";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import axios from "axios";
 
@@ -137,7 +136,6 @@ function CheckoutContent() {
     };
 
     verifyPayment();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, router]);
 
   // ==========================================

@@ -213,7 +213,7 @@ export default function CustomerHome() {
     };
 
     fetchCatalog();
-  }, []);
+  }, [resolvedZone?.zoneId]);
 
   useEffect(() => {
     setMounted(true);

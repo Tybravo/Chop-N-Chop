@@ -9,7 +9,6 @@ import {
   MapPin,
   Wallet,
   FileText,
-  Download,
   ExternalLink,
   Car,
   Ticket,
@@ -63,17 +62,9 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(isGuest ? "settings" : "orders");
   const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [fetchingVehicles, setFetchingVehicles] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [vehicleFormError, setVehicleFormError] = useState("");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [vehicleStatusMessage, setVehicleStatusMessage] = useState("");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [showVehicleDialog, setShowVehicleDialog] = useState(false);
-  const [vehicleForm, setVehicleForm] = useState({ label: "", make: "", color: "", plate: "" });
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [isSaving, setIsSaving] = useState(false);
 
   // Settings (match mobile)
   const [smsAlerts, setSmsAlerts] = useState(true);
@@ -240,7 +231,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
     }
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleDeleteVehicle = async (id: string) => {
     setDeletingVehicleId(id);
     setVehicleStatusMessage("");
@@ -277,7 +267,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
     return () => mediaQuery.removeEventListener("change", handler);
   }, [isDarkMode]);
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const toggleDarkMode = () => {
     const newMode = !isDarkMode;
     setIsDarkMode(newMode);

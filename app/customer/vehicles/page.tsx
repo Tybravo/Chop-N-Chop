@@ -43,7 +43,6 @@ export default function VehiclesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [dialog, setDialog] = useState<VehicleDialog>(null);
-  const [editingVehicle, setEditingVehicle] = useState<SavedVehicle | null>(null);
   const [menuVehicleId, setMenuVehicleId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyVehicleForm);
   const [formError, setFormError] = useState("");
@@ -100,7 +99,6 @@ export default function VehiclesPage() {
 
   const openAddVehicle = () => {
     setDialog("add");
-    setEditingVehicle(null);
     setForm(emptyVehicleForm);
     setFormError("");
     setStatusMessage("");
@@ -115,7 +113,6 @@ export default function VehiclesPage() {
   const closeDialog = () => {
     if (isSaving) return;
     setDialog(null);
-    setEditingVehicle(null);
     setFormError("");
   };
 

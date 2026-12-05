@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Package, CheckCircle2, MapPin, RotateCcw, PhoneCall, X, MessageSquare, ArrowLeft } from "lucide-react";
+import { Package, RotateCcw, PhoneCall, X, MessageSquare, ArrowLeft } from "lucide-react";
 import OrderReceiptModal from "@/components/customer/OrderReceiptModal";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 
@@ -62,22 +62,6 @@ export default function DropsPage() {
     } else {
       router.push('/customer/home');
     }
-  };
-
-  // Mock active order details data structure matching the receipt schema
-  const activeOrderReceiptData: ReceiptOrder = {
-    id: "ORD-8492",
-    date: "April 17, 2026 | 12:15 PM",
-    vendorName: "Taste & See Kitchen",
-    deliveryAddress: "Victoria Island Corporate Tower, Lagos",
-    paymentMethod: "Chop Wallet",
-    status: "Out for Delivery",
-    items: [
-      { id: 1, name: "Smoky Party Jollof & Turkey", desc: "Extra Plantain", qty: 1, price: 4500 }
-    ],
-    subtotal: 4500,
-    deliveryFee: 1000,
-    total: 5500
   };
 
   const handleOpenReceipt = (orderData: ReceiptOrder) => {

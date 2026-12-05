@@ -7,7 +7,7 @@
     "dev:webpack": "cross-env NODE_OPTIONS=--max-old-space-size=8192 next dev --webpack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint --max-warnings 0"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",

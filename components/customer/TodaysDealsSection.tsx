@@ -154,7 +154,7 @@ export default function TodaysDealsSection({ onSelectMeal }: TodaysDealsSectionP
     };
 
     fetchDeals();
-  }, []);
+  }, [resolvedZone?.zoneId]);
 
   const filteredDeals = activeDealTab === "all" 
     ? todaysDealItems 
