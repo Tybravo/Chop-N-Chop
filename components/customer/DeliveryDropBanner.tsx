@@ -4,42 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { customerApiClient } from "@/lib/api/customerApiClient";
-
-// --- API Types aligned with Swagger Documentation ---
-interface TimeObj {
-  hour: number;
-  minute: number;
-  second: number;
-  nano: number;
-}
-
-interface DropSlot {
-  id: string;
-  startTime: TimeObj;
-  endTime: TimeObj;
-  full: boolean;
-}
-
-interface DailyDrop {
-  id: string;
-  date: string;
-  openTime: string;
-  closeTime: string;
-  status: string;
-  slots: DropSlot[];
-}
-
-// Utility to convert the Java-style LocalTime object into a readable 12-hour AM/PM string
-const formatTime = (timeObj: TimeObj) => {
-  if (!timeObj) return "";
-  const h = timeObj.hour;
-  const m = timeObj.minute;
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  const formattedHour = h % 12 || 12;
-  const formattedMin = m.toString().padStart(2, '0');
-  return `${formattedHour}:${formattedMin} ${ampm}`;
-};
+import { getOpenDrops, slotLabel } from "@/services/customer/menu.service";
 
 export default function DeliveryDropBanner() {
   const [timeWindow, setTimeWindow] = useState<string>("Fetching slots...");
@@ -48,13 +13,11 @@ export default function DeliveryDropBanner() {
   useEffect(() => {
     const fetchNextDrop = async () => {
       try {
-        const res = await customerApiClient.get("/api/v1/drops/today");
-        const data: DailyDrop = res.data;
+        const slots = (await getOpenDrops()).flatMap((drop) => drop.slots);
 
-        if (data && data.slots && data.slots.length > 0) {
-          // Look for the first slot that isn't fully booked, or default to the first slot available
-          const availableSlot = data.slots.find(slot => !slot.full) || data.slots[0];
-          const windowStr = `${formatTime(availableSlot.startTime)} - ${formatTime(availableSlot.endTime)}`;
+        if (slots.length > 0) {
+          // The first slot with room left, or else the first one
+          const windowStr = slotLabel(slots.find((slot) => !slot.full) ?? slots[0]);
           setTimeWindow(windowStr);
         } else {
           setTimeWindow("No more drops today");

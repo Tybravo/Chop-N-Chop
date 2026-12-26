@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, Loader2, AlertCircle, Navigation } from "lucide-react";
+import { useOrderContext } from "@/store/useOrderContext";
 import { zoneService, ResolvedZone } from "@/services/customer/zone.service";
 
 export default function LocationPage() {
   const router = useRouter();
   const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState("");
+  const { setLocation, setResolvedZone: setSelectedZone } = useOrderContext();
   const [resolvedZone, setResolvedZone] = useState<ResolvedZone | null>(null);
 
   const handleUseCurrentLocation = async () => {
@@ -31,14 +33,8 @@ export default function LocationPage() {
       const zone = await zoneService.resolveLocation(latitude, longitude);
       setResolvedZone(zone);
       
-      localStorage.setItem("chopnchop_delivery_zone", JSON.stringify({
-        zoneId: zone.zoneId || zone.id,
-        zoneName: zone.zoneName || zone.name,
-        deliveryFee: zone.deliveryFee,
-        estimatedDeliveryMinutes: zone.estimatedDeliveryMinutes,
-        latitude,
-        longitude,
-      }));
+      setLocation(zone.zoneName);
+      setSelectedZone({ ...zone, latitude, longitude });
       
       router.back();
     } catch (err) {

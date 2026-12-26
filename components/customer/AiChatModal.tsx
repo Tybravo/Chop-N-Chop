@@ -1,22 +1,17 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { X, Send, Sparkles, Plus, Check } from "lucide-react";
 import Image from "next/image";
 import { useCartStore } from "@/store/useCartStore";
+import { useOrderContext } from "@/store/useOrderContext";
+import { getTodaysMenu, type MenuMeal } from "@/services/customer/menu.service";
 
 interface Message {
   id: string;
   sender: "user" | "ai";
   text: string;
-  suggestionCard?: {
-    id: string;
-    title: string;
-    vendor: string;
-    price: number;
-    priceFormatted: string;
-    image: string;
-  };
+  suggestionCard?: MenuMeal;
 }
 
 interface AIChatModalProps {
@@ -44,8 +39,9 @@ export default function AIChatModal({ isOpen, onClose, initialQuery = "" }: AICh
   
   // Cart store hook
   const addToCart = useCartStore((state) => state.addToCart);
+  const resolvedZone = useOrderContext((state) => state.resolvedZone);
 
-  const handleSendMessage = (textToSend: string) => {
+  const handleSendMessage = useCallback(async (textToSend: string) => {
     if (!textToSend.trim()) return;
 
     const userMsg: Message = { id: Date.now().toString(), sender: "user", text: textToSend };
@@ -53,44 +49,44 @@ export default function AIChatModal({ isOpen, onClose, initialQuery = "" }: AICh
     setInput("");
     setIsTyping(true);
 
-    // Simulate AI response & recommendation
-    setTimeout(() => {
+    try {
+      const menu = (await getTodaysMenu(resolvedZone)).filter((meal) => !meal.soldOut);
+      const words = textToSend.toLowerCase().split(/\W+/).filter((word) => word.length > 2);
+      const match = menu.find((meal) => words.some((word) => meal.name.toLowerCase().includes(word)));
+      const meal = match ?? menu[0];
+      const text = match
+        ? "I found this on today's menu. Want me to add it to your cart?"
+        : meal
+          ? "I couldn't find that on today's menu, but this is available. Want me to add it to your cart?"
+          : "There are no meals on sale right now. Please check back when the next drop opens.";
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), sender: "ai", text, suggestionCard: meal }]);
+    } catch {
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), sender: "ai", text: "I couldn't load today's menu. Please try again in a moment." }]);
+    } finally {
       setIsTyping(false);
-      const aiResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        sender: "ai",
-        text: "Based on your craving, I found this freshly batched hot meal ready for today's delivery window! Want me to toss it into your cart?",
-        suggestionCard: {
-          id: "deal-3",
-          title: "Smoky Party Jollof & Turkey",
-          vendor: "Taste & See Kitchen",
-          price: 4500,
-          priceFormatted: "₦4,500",
-          image: "/hero-food-illustration.png"
-        }
-      };
-      setMessages((prev) => [...prev, aiResponse]);
-    }, 1200);
-  };
+    }
+  }, [resolvedZone]);
 
   const handleAddToCart = (card: NonNullable<Message["suggestionCard"]>) => {
-    addToCart({
+    const added = addToCart({
       id: card.id,
-      name: card.title,
+      name: card.name,
       desc: `${card.vendor} • Standard`,
       description: `${card.vendor} • Standard`, 
       price: card.price,
       image: card.image,
       imageUrl: card.image,
       quantity: 1,
+      orderable: card.orderable,
     });
+    if (!added) return;
 
     setAddedItemIds((prev) => ({ ...prev, [card.id]: true }));
 
     const confirmationMsg: Message = {
       id: crypto.randomUUID(),
       sender: "ai",
-      text: `Added **${card.title}** to your single consolidated cart! Anything else you'd like to add before checkout?`
+      text: `Added ${card.name} to your cart! Anything else you'd like to add before checkout?`
     };
     setMessages((prev) => [...prev, confirmationMsg]);
   };
@@ -100,7 +96,7 @@ export default function AIChatModal({ isOpen, onClose, initialQuery = "" }: AICh
       initialQuerySentRef.current = true;
       setTimeout(() => handleSendMessage(initialQuery), 0);
     }
-  }, [initialQuery]);
+  }, [initialQuery, handleSendMessage]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -151,9 +147,9 @@ export default function AIChatModal({ isOpen, onClose, initialQuery = "" }: AICh
                       <Image src={msg.suggestionCard.image} alt="Meal" width={48} height={48} className="w-full h-full object-cover" />
                     </div>
                     <div>
-                      <h4 className="font-extrabold text-xs text-gray-900 dark:text-white">{msg.suggestionCard.title}</h4>
+                      <h4 className="font-extrabold text-xs text-gray-900 dark:text-white">{msg.suggestionCard.name}</h4>
                       <p className="text-[10px] text-gray-400">{msg.suggestionCard.vendor}</p>
-                      <span className="text-xs font-black text-[#FC6B31]">{msg.suggestionCard.priceFormatted}</span>
+                      <span className="text-xs font-black text-[#FC6B31]">₦{msg.suggestionCard.price.toLocaleString()}</span>
                     </div>
                   </div>
                   

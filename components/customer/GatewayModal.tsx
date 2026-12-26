@@ -2,33 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useOrderContext } from '@/store/useOrderContext';
-import { customerApiClient } from "@/lib/api/customerApiClient";
 import { Loader2, MapPin, Clock, ChevronRight, ArrowLeft } from "lucide-react";
-import { zoneService, type Zone } from "@/services/customer/zone.service";
-
-// --- API Types ---
-interface TimeObj {
-  hour: number;
-  minute: number;
-  second: number;
-  nano: number;
-}
-
-interface DropSlot {
-  id: string;
-  startTime: TimeObj;
-  endTime: TimeObj;
-  full: boolean;
-}
-
-interface DailyDrop {
-  id: string;
-  date: string;
-  openTime: string;
-  closeTime: string;
-  status: string;
-  slots: DropSlot[];
-}
+import { getOpenDrops, slotLabel } from "@/services/customer/menu.service";
+import { toResolvedZone, zoneService, type Zone } from "@/services/customer/zone.service";
 
 interface DeliveryWindowUI {
   id: string;
@@ -37,16 +13,6 @@ interface DeliveryWindowUI {
   status: 'AVAILABLE' | 'FULL';
   isFull: boolean;
 }
-
-const formatTime = (timeObj: TimeObj) => {
-  if (!timeObj) return "";
-  const h = timeObj.hour;
-  const m = timeObj.minute;
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  const formattedHour = h % 12 || 12;
-  const formattedMin = m.toString().padStart(2, '0');
-  return `${formattedHour}:${formattedMin} ${ampm}`;
-};
 
 export default function GatewayModal({ onClose }: { onClose: () => void }) {
   const { location, setLocation, deliveryWindow, setDeliveryWindow, confirmGateway, setResolvedZone } = useOrderContext();
@@ -87,29 +53,18 @@ export default function GatewayModal({ onClose }: { onClose: () => void }) {
         setTempWindow(""); 
         
         try {
-          const res = await customerApiClient.get(`/api/v1/drops/today?zone=${encodeURIComponent(tempLocation)}`);
-          const data: DailyDrop = res.data;
-
-          if (data && data.slots && data.slots.length > 0) {
-            const mappedSlots = data.slots.map((slot, index) => {
-              const timeStr = `${formatTime(slot.startTime)} - ${formatTime(slot.endTime)}`;
-              let title = "Delivery Drop";
-              if (slot.startTime.hour < 12) title = "Morning Drop";
-              else if (slot.startTime.hour < 16) title = "Lunch Drop";
-              else title = "Dinner Drop";
-
-              return {
-                id: slot.id || `fallback-id-${index}`,
-                title: `Today • ${title}`,
-                time: timeStr,
-                status: slot.full ? 'FULL' : 'AVAILABLE',
-                isFull: slot.full
-              } as DeliveryWindowUI;
-            });
-            setDeliveryWindows(mappedSlots);
-          } else {
-            setDeliveryWindows([]);
-          }
+          const drops = await getOpenDrops();
+          setDeliveryWindows(drops.flatMap((drop) => drop.slots.map((slot): DeliveryWindowUI => {
+            const hour = Number(slot.startTime.split(":")[0]);
+            const title = hour < 12 ? "Morning Drop" : hour < 16 ? "Lunch Drop" : "Dinner Drop";
+            return {
+              id: slot.id,
+              title: `Today • ${title}`,
+              time: slotLabel(slot),
+              status: slot.full ? 'FULL' : 'AVAILABLE',
+              isFull: slot.full,
+            };
+          })));
         } catch (error) {
           console.error("Failed to fetch drops for gateway:", error);
           setDeliveryWindows([]); 
@@ -133,9 +88,7 @@ export default function GatewayModal({ onClose }: { onClose: () => void }) {
       setLocation(tempLocation);
       setDeliveryWindow(tempWindow);
       if (tempZone) {
-        const rz = { zoneId: tempZone.id, zoneName: tempZone.name || tempZone.id, deliveryFee: tempZone.baseDeliveryFee ?? 1500, estimatedDeliveryMinutes: tempZone.estimatedDeliveryMinutes };
-        setResolvedZone(rz);
-        try { localStorage.setItem("chopnchop_delivery_zone", JSON.stringify(rz)); } catch {}
+        setResolvedZone(toResolvedZone(tempZone));
       }
       if (confirmGateway) confirmGateway();
       onClose();
@@ -147,9 +100,7 @@ export default function GatewayModal({ onClose }: { onClose: () => void }) {
     const z = tempZone || availableZones[0] || null;
     setLocation(tempLocation || z?.name || "");
     if (z) {
-      const rz = { zoneId: z.id, zoneName: z.name || z.id, deliveryFee: z.baseDeliveryFee ?? 1500, estimatedDeliveryMinutes: z.estimatedDeliveryMinutes };
-      setResolvedZone(rz);
-      try { localStorage.setItem("chopnchop_delivery_zone", JSON.stringify(rz)); } catch {}
+      setResolvedZone(toResolvedZone(z));
     }
     if (confirmGateway) confirmGateway();
     onClose();

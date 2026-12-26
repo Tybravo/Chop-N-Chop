@@ -3,53 +3,24 @@
 import { useState, useEffect } from "react";
 import { Clock, Truck, Calendar, Plus, Loader2 } from "lucide-react";
 import Image from "next/image";
-import { useCartStore } from "@/store/useCartStore";
-import { customerApiClient } from "@/lib/api/customerApiClient";
+import { useCartStore, type Orderable } from "@/store/useCartStore";
+import { getTodaysMenu } from "@/services/customer/menu.service";
 import { useOrderContext } from "@/store/useOrderContext";
 import CategoryPills from "@/components/customer/CategoryPills"; // <-- Updated Import
 
 interface TodaysDealsSectionProps {
   onSelectMeal: (meal: {
+    id: string;
     name: string;
     vendor: string;
     originalPrice: number;
     discountedPrice: number;
     image: string;
-    availabilityWindow?: string;
-    deliveryWindow?: string;
+    description?: string;
+    ingredients?: string;
+    orderable: Orderable;
   }) => void;
 }
-
-// --- API Types aligned with Swagger Documentation ---
-type ApiProduct = {
-  id: string;
-  name: string;
-  price: number;
-  vendorName: string;
-  pickupWindow: string;
-};
-
-type ApiDish = {
-  id: string;
-  name: string;
-  fixedPrice: number;
-  vendorName: string;
-  pickupWindow: string;
-  imageUrl: string;
-};
-
-type ApiCategoryChunk = {
-  id: string;
-  name: string;
-  products: ApiProduct[];
-};
-
-type ApiTodaysMenu = {
-  hubId: string;
-  date: string;
-  categories: ApiCategoryChunk[];
-  dishes: ApiDish[];
-};
 
 // --- UI Types ---
 type DealItem = {
@@ -59,11 +30,13 @@ type DealItem = {
   price: number;
   originalPrice: number;
   category: string;
-  categoryId: string;
   orderStatus: string;
   deliveryWindow: string;
   isNextDay: boolean;
   image: string;
+  description?: string;
+  ingredients?: string;
+  orderable: Orderable;
 };
 
 type DealTab = {
@@ -81,61 +54,22 @@ export default function TodaysDealsSection({ onSelectMeal }: TodaysDealsSectionP
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Ignore this answer once the customer has switched to another area
+    let isCurrent = true;
     const fetchDeals = async () => {
       setIsLoading(true);
       try {
-        const hubId = resolvedZone?.zoneId || "3fa85f64-5717-4562-b3fc-2c963f66afa6"; 
-        const res = await customerApiClient.get(`/api/v1/catalog/today?hubId=${hubId}`, {
-          headers: {
-            "X-App-Brand": "CHOP_N_CHOP",
-          },
-        });
-        const menuData: ApiTodaysMenu = res.data;
-
-        const items: DealItem[] = [];
-        const tabsMap = new Map<string, string>();
-
-        // 1. Process Raw Products / Add-ons mapped to Categories
-        if (menuData.categories) {
-          menuData.categories.forEach((cat) => {
-            tabsMap.set(cat.id, cat.name);
-            cat.products?.forEach((prod) => {
-              items.push({
-                id: prod.id,
-                name: prod.name,
-                vendor: prod.vendorName || "Verified Vendor",
-                price: prod.price,
-                originalPrice: Math.round(prod.price * 1.15), // Mocked discount ratio for UI
-                category: cat.id,
-                categoryId: cat.id,
-                orderStatus: "Closes before drop",
-                deliveryWindow: prod.pickupWindow || "Standard Drop",
-                isNextDay: false,
-                image: "/hero-food-illustration.png",
-              });
-            });
-          });
-        }
-
-        // 2. Process Cooked Dishes
-        if (menuData.dishes && menuData.dishes.length > 0) {
-          tabsMap.set("cooked-meals", "Cooked Meals");
-          menuData.dishes.forEach((dish) => {
-            items.push({
-              id: dish.id,
-              name: dish.name,
-              vendor: dish.vendorName || "Verified Chef",
-              price: dish.fixedPrice,
-              originalPrice: Math.round(dish.fixedPrice * 1.2), // Mocked discount ratio for UI
-              category: "cooked-meals",
-              categoryId: "cooked-meals",
-              orderStatus: "Closes before drop",
-              deliveryWindow: dish.pickupWindow || "Standard Drop",
-              isNextDay: false,
-              image: dish.imageUrl || "/hero-food-illustration.png",
-            });
-          });
-        }
+        const menu = await getTodaysMenu(resolvedZone);
+        if (!isCurrent) return;
+        const items: DealItem[] = menu.filter((meal) => !meal.soldOut).map((meal) => ({
+          ...meal,
+          originalPrice: meal.price,
+          category: meal.categoryId,
+          orderStatus: "Closes before drop",
+          deliveryWindow: meal.deliveryLabel,
+          isNextDay: false,
+        }));
+        const tabsMap = new Map(menu.map((meal) => [meal.categoryId, meal.categoryName]));
 
         setTodaysDealItems(items);
         
@@ -149,12 +83,13 @@ export default function TodaysDealsSection({ onSelectMeal }: TodaysDealsSectionP
       } catch (error) {
         console.error("Failed to fetch today's deals:", error);
       } finally {
-        setIsLoading(false);
+        if (isCurrent) setIsLoading(false);
       }
     };
 
     fetchDeals();
-  }, [resolvedZone?.zoneId]);
+    return () => { isCurrent = false; };
+  }, [resolvedZone]);
 
   const filteredDeals = activeDealTab === "all" 
     ? todaysDealItems 
@@ -171,6 +106,7 @@ export default function TodaysDealsSection({ onSelectMeal }: TodaysDealsSectionP
       image: item.image,
       imageUrl: item.image, // Added required field
       quantity: 1,          // Added required field
+      orderable: item.orderable,
     });
   };
 
@@ -208,13 +144,15 @@ export default function TodaysDealsSection({ onSelectMeal }: TodaysDealsSectionP
             <div 
               key={item.id}
               onClick={() => onSelectMeal({
+                id: item.id,
                 name: item.name,
                 vendor: item.vendor,
                 originalPrice: item.originalPrice,
                 discountedPrice: item.price,
                 image: item.image,
-                availabilityWindow: item.orderStatus,
-                deliveryWindow: item.deliveryWindow
+                description: item.description,
+                ingredients: item.ingredients,
+                orderable: item.orderable,
               })}
               className="bg-white dark:bg-zinc-900 rounded-[20px] p-3 border border-gray-100 dark:border-zinc-800 flex flex-col h-full shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
             >
@@ -264,7 +202,6 @@ export default function TodaysDealsSection({ onSelectMeal }: TodaysDealsSectionP
                   <div className="flex items-center justify-between pt-2 border-t border-gray-50 dark:border-zinc-800/60 mt-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[14px] font-extrabold text-gray-900 dark:text-white">₦{item.price.toLocaleString()}</span>
-                      <span className="text-[11px] text-gray-400 line-through">₦{item.originalPrice.toLocaleString()}</span>
                     </div>
                     <button 
                       onClick={(e) => handleQuickAdd(e, item)}

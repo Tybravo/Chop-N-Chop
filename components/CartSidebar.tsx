@@ -165,9 +165,9 @@ export function CartSidebar() {
               <p>₦{getTotalPrice().toLocaleString()}</p>
             </div>
             <p className="text-sm text-foreground/60 mb-4">
-              Delivery fees and taxes calculated at checkout.
+              The delivery fee is added at checkout.
             </p>
-            <Link href="/checkout" onClick={closeCart} className="block w-full">
+            <Link href="/customer/checkout" onClick={closeCart} className="block w-full">
               <Button className="w-full h-12 text-lg bg-secondary hover:bg-secondary-light text-secondary-foreground">
                 Checkout Now
               </Button>

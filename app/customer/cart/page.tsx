@@ -6,14 +6,13 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Minus, Plus, Edit2, CheckCircle2, X, Trash2 } from "lucide-react";
 import { useCartStore, type CartItemLike } from "@/store/useCartStore";
 import { useOrderContext } from "@/store/useOrderContext";
-import { customerApiClient } from "@/lib/api/customerApiClient";
 
 export default function CartPage() {
   const router = useRouter();
 
   // --- Global Store State ---
   const { items: cartItems, updateQuantity, removeItem } = useCartStore();
-  const { resolvedZone, deliveryFee: contextDeliveryFee } = useOrderContext();
+  const { resolvedZone, deliveryAddress, setDeliveryAddress } = useOrderContext();
 
   // --- Local UI State ---
   const [selectedAddress, setSelectedAddress] = useState(1);
@@ -36,26 +35,9 @@ export default function CartPage() {
   const locationInputRef = useRef<HTMLTextAreaElement>(null);
   
   // --- Address State (Specific location within the pre-selected Zone) ---
-  const [addresses, setAddresses] = useState<{ id: number; type: string; location: string }[]>([]);
-
-  useEffect(() => {
-    const fetchAddresses = async () => {
-      try {
-        const res = await customerApiClient.get("/api/v1/user/addresses");
-        const data = res.data?.data || res.data || [];
-        if (Array.isArray(data) && data.length > 0) {
-          setAddresses(data.map((a: { id?: unknown; label?: string; type?: string; address?: string; street?: string; location?: string }, i: number) => ({
-            id: (a.id || i + 1) as number,
-            type: a.label || a.type || "Address",
-            location: a.address || a.street || a.location || "",
-          })));
-        }
-      } catch (err) {
-        console.error("Failed to fetch addresses", err);
-      }
-    };
-    fetchAddresses();
-  }, []);
+  const [addresses, setAddresses] = useState<{ id: number; type: string; location: string }[]>(
+    deliveryAddress ? [{ id: 1, type: "Last used", location: deliveryAddress }] : [],
+  );
 
   // --- Handlers ---
   
@@ -135,10 +117,14 @@ export default function CartPage() {
 
   // --- Consolidated Hub Pricing Engine ---
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const storedZone = typeof window !== "undefined" ? (() => { try { return JSON.parse(localStorage.getItem("chopnchop_delivery_zone") || "null"); } catch { return null; } })() : null;
-  const packagingFee = cartItems.length > 0 ? 500 : 0;
-  const deliveryFee = cartItems.length > 0 ? (resolvedZone?.deliveryFee ?? contextDeliveryFee ?? storedZone?.deliveryFee ?? 1500) : 0;
-  const total = subtotal + (cartItems.length > 0 ? packagingFee + deliveryFee : 0);
+  const deliveryFee = resolvedZone?.deliveryFee;
+  const total = subtotal + (deliveryFee ?? 0);
+
+  const handleCheckout = () => {
+    const address = addresses.find((saved) => saved.id === selectedAddress);
+    if (address) setDeliveryAddress(address.location);
+    router.push('/customer/checkout');
+  };
 
   return (
     <div className="min-h-screen bg-gray-50/50 dark:bg-zinc-950 pb-64 relative">
@@ -339,12 +325,8 @@ export default function CartPage() {
                 <span className="font-medium text-gray-900 dark:text-gray-300">₦{subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between items-center text-[13px] text-gray-500 dark:text-gray-400">
-                <span>Packaging & Consolidation</span>
-                <span className="font-medium text-gray-900 dark:text-gray-300">₦{packagingFee.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between items-center text-[13px] text-gray-500 dark:text-gray-400">
                 <span>Delivery Fee</span>
-                <span className="font-medium text-gray-900 dark:text-gray-300">₦{deliveryFee.toLocaleString()}</span>
+                <span className="font-medium text-gray-900 dark:text-gray-300">{deliveryFee === undefined ? "Added at checkout" : `₦${deliveryFee.toLocaleString()}`}</span>
               </div>
             </div>
 
@@ -355,7 +337,7 @@ export default function CartPage() {
 
             <button 
               type="button"
-              onClick={() => router.push('/customer/checkout')} 
+              onClick={handleCheckout}
               className="w-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 py-4.5 rounded-[18px] font-bold text-[16px] flex justify-center items-center gap-2 hover:opacity-90 transition-opacity active:scale-[0.98] shadow-lg"
               style={{ padding: '1.125rem' }}
             >

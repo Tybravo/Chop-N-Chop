@@ -14,7 +14,8 @@ import GatewayModal from "@/components/customer/GatewayModal";
 
 // Store & Components
 import { useOrderContext } from "@/store/useOrderContext";
-import { useCartStore } from "@/store/useCartStore";
+import { useCartStore, type Orderable } from "@/store/useCartStore";
+import { getTodaysMenu } from "@/services/customer/menu.service";
 import { useNotifications } from "@/context/NotificationContext";
 
 import CustomerHeader from "@/components/customer/home/CustomerHeader";
@@ -37,51 +38,6 @@ type ApiCategory = {
   active: boolean;
 };
 
-type ApiProduct = {
-  id: string;
-  name: string;
-  unit: string;
-  quantityPerPerson: number;
-  price: number;
-  type: string;
-  soldOut: boolean;
-  vendorName: string;
-  remainingQuantity: number;
-  pickupWindow: string;
-};
-
-type ApiDish = {
-  id: string;
-  name: string;
-  vendorId: string;
-  description: string;
-  imageUrl: string;
-  fixedPrice: number;
-  isSoldOut: boolean;
-  vendorName: string;
-  remainingQuantity: number;
-  pickupWindow: string;
-  ingredientsText: string;
-  preparationTime: string;
-  servings: number;
-  allergens: string[];
-  tags: string[];
-};
-
-type ApiCategoryChunk = {
-  id: string;
-  name: string;
-  displayOrder: number;
-  products: ApiProduct[];
-};
-
-type ApiTodaysMenu = {
-  hubId: string;
-  date: string;
-  categories: ApiCategoryChunk[];
-  dishes: ApiDish[];
-};
-
 type MealModalData = {
   id: string;
   name: string;
@@ -93,7 +49,12 @@ type MealModalData = {
   isSellingFast: boolean;
   categoryId?: string;
   categoryName?: string;
+  description?: string;
+  ingredients?: string;
+  orderable?: Orderable;
 };
+
+type SelectedMeal = Pick<MealModalData, "id" | "name" | "vendor" | "originalPrice" | "discountedPrice" | "image" | "description" | "ingredients" | "orderable">;
 
 type Category = {
   id: string;
@@ -115,7 +76,7 @@ export default function CustomerHome() {
   // --- Guest vs Authenticated State ---
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [selectedMeal, setSelectedMeal] = useState<MealModalData | null>(null);
+  const [selectedMeal, setSelectedMeal] = useState<SelectedMeal | null>(null);
   
   // --- Gateway Modal State ---
   const [showGateway, setShowGateway] = useState(false);
@@ -139,6 +100,8 @@ export default function CustomerHome() {
 
   // --- Fetch Catalog Data ---
   useEffect(() => {
+    // Ignore this answer once the customer has switched to another area
+    let isCurrent = true;
     const fetchCatalog = async () => {
       setIsCatalogLoading(true);
       try {
@@ -146,8 +109,8 @@ export default function CustomerHome() {
           headers: {
             "X-App-Brand": "CHOP_N_CHOP",
           },
-        });
-        const catPayload = catRes.data;
+        }).catch(() => null); // The menu is still useful without its categories
+        const catPayload = catRes?.data;
         const catData: ApiCategory[] = Array.isArray(catPayload)
           ? catPayload
           : (catPayload?.data || catPayload?.categories || []);
@@ -160,60 +123,41 @@ export default function CustomerHome() {
             icon: c.imageUrl ? undefined : (c.name.toLowerCase().includes("burger") ? "🍔" : c.name.toLowerCase().includes("pizza") ? "🍕" : c.name.toLowerCase().includes("drink") ? "🥤" : "🍲"),
             imageUrl: c.imageUrl || undefined,
           }));
+        const meals = await getTodaysMenu(resolvedZone);
+        if (!isCurrent) return;
+
         setCategories([{ id: "All", name: "All", icon: "🍽️" }, ...mappedCategories]);
+        const flattenedMeals: MealModalData[] = meals.map((meal) => ({
+          id: meal.id,
+          name: meal.name,
+          vendor: meal.vendor,
+          originalPrice: meal.price,
+          discountedPrice: meal.price,
+          image: meal.image,
+          description: meal.description,
+          ingredients: meal.ingredients,
+          stockRemaining: meal.soldOut ? 0 : meal.remaining,
+          isSellingFast: !meal.soldOut && meal.remaining <= 5,
+          categoryId: meal.categoryId,
+          categoryName: meal.categoryName,
+          orderable: meal.orderable,
+        }));
 
-        const hubId = resolvedZone?.zoneId || "3fa85f64-5717-4562-b3fc-2c963f66afa6";
-        const menuRes = await customerApiClient.get(`/api/v1/catalog/today?hubId=${hubId}`);
-        const menuData: ApiTodaysMenu = menuRes.data;
-        
-        const flattenedMeals: MealModalData[] = [];
-        
-        menuData.categories?.forEach((categoryChunk) => {
-          categoryChunk.products?.forEach((product) => {
-            flattenedMeals.push({
-              id: product.id,
-              name: product.name,
-              vendor: product.vendorName,
-              originalPrice: product.price,
-              discountedPrice: product.price,
-              image: "/hero-food-illustration.png",
-              stockRemaining: product.soldOut ? 0 : (product.remainingQuantity || 10),
-              isSellingFast: (product.remainingQuantity || 10) <= 5 && !product.soldOut,
-              categoryId: categoryChunk.id,
-              categoryName: categoryChunk.name
-            });
-          });
-        });
-
-        menuData.dishes?.forEach((dish) => {
-          flattenedMeals.push({
-            id: dish.id,
-            name: dish.name,
-            vendor: dish.vendorName,
-            originalPrice: dish.fixedPrice,
-            discountedPrice: dish.fixedPrice,
-            image: dish.imageUrl || "/hero-food-illustration.png",
-            stockRemaining: dish.isSoldOut ? 0 : (dish.remainingQuantity || 10),
-            isSellingFast: (dish.remainingQuantity || 10) <= 5 && !dish.isSoldOut,
-            categoryId: "dishes-cooked",
-            categoryName: "Cooked Meals"
-          });
-        });
-
-        if (menuData.dishes?.length > 0 && !mappedCategories.some(c => c.name === "Cooked Meals")) {
-            setCategories(prev => [...prev, { id: "Cooked Meals", name: "Cooked Meals", icon: "🔥" }]);
+        if (meals.some((meal) => meal.categoryName === "Cooked Meals") && !mappedCategories.some((c) => c.name === "Cooked Meals")) {
+          setCategories((prev) => [...prev, { id: "Cooked Meals", name: "Cooked Meals", icon: "🔥" }]);
         }
 
         setDailyMeals(flattenedMeals);
       } catch (error) {
         console.error("Failed to fetch catalog:", error);
       } finally {
-        setIsCatalogLoading(false);
+        if (isCurrent) setIsCatalogLoading(false);
       }
     };
 
     fetchCatalog();
-  }, [resolvedZone?.zoneId]);
+    return () => { isCurrent = false; };
+  }, [resolvedZone]);
 
   useEffect(() => {
     setMounted(true);
@@ -266,14 +210,6 @@ export default function CustomerHome() {
 
     return unsubscribe;
   }, [location, deliveryWindow, getTotalItems]);
-
-  const openMeal = (meal: MealModalData | { name: string; vendor: string; originalPrice: number; discountedPrice: number; image: string; availabilityWindow?: string; deliveryWindow?: string }) => {
-    if ("id" in meal) {
-      setSelectedMeal(meal as MealModalData);
-    } else {
-      setSelectedMeal({ ...meal, id: "deal-" + meal.name, stockRemaining: 0, isSellingFast: false } as MealModalData);
-    }
-  };
 
   const displayedMeals = activeCategory === "All" 
     ? dailyMeals 
@@ -509,8 +445,9 @@ export default function CustomerHome() {
                     vendor={meal.vendor} 
                     price={meal.discountedPrice} 
                     imageUrl={meal.image} 
+                    orderable={meal.stockRemaining > 0 ? meal.orderable : undefined}
                     onClick={() => {
-                      if (meal.stockRemaining > 0) openMeal(meal);
+                      if (meal.stockRemaining > 0) setSelectedMeal(meal);
                     }} 
                   />
                 </div>
@@ -519,7 +456,7 @@ export default function CustomerHome() {
           )}
         </section>
 
-        <TodaysDealsSection onSelectMeal={openMeal} />
+        <TodaysDealsSection onSelectMeal={setSelectedMeal} />
       </main>
 
       <Suspense fallback={null}>

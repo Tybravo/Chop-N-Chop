@@ -720,7 +720,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {favorites.map((m: unknown) => (
-                    <button key={String((m as Record<string,unknown>).id)} type="button" onClick={() => router.push(String((m as Record<string,unknown>).id).includes("-") ? `/customer/meals/${(m as Record<string,unknown>).id}` : "/customer/explore")}
+                    <button key={String((m as Record<string,unknown>).id)} type="button" onClick={() => router.push("/customer/explore")}
                       className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/50 p-4 text-left hover:bg-gray-50 dark:border-zinc-800 dark:bg-zinc-800/30">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-500 dark:bg-red-950/20"><Heart className="h-4 w-4" /></div>
                       <div className="min-w-0">

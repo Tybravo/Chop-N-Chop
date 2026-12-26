@@ -4,6 +4,8 @@ import { persist } from 'zustand/middleware';
 export interface ResolvedZone {
   zoneId: string;
   zoneName: string;
+  /** Missing on zones saved by older versions. */
+  hubId?: string;
   deliveryFee: number;
   estimatedDeliveryMinutes?: number;
   latitude?: number;
@@ -16,7 +18,7 @@ interface OrderContextState {
   deliveryWindow: string | null;
   isGatewayComplete: boolean;
   resolvedZone: ResolvedZone | null;
-  deliveryFee: number;
+  deliveryAddress: string;
 
   // Actions
   setLocation: (location: string) => void;
@@ -24,7 +26,7 @@ interface OrderContextState {
   confirmGateway: () => void;
   resetContext: () => void;
   setResolvedZone: (zone: ResolvedZone | null) => void;
-  setDeliveryFee: (fee: number) => void;
+  setDeliveryAddress: (address: string) => void;
 }
 
 export const useOrderContext = create<OrderContextState>()(
@@ -34,7 +36,7 @@ export const useOrderContext = create<OrderContextState>()(
       deliveryWindow: null,
       isGatewayComplete: false,
       resolvedZone: null,
-      deliveryFee: 1500,
+      deliveryAddress: '',
 
       setLocation: (location) => set({ location }),
       setDeliveryWindow: (windowId) => set({ deliveryWindow: windowId }),
@@ -46,13 +48,9 @@ export const useOrderContext = create<OrderContextState>()(
         deliveryWindow: null, 
         isGatewayComplete: false,
         resolvedZone: null,
-        deliveryFee: 1500,
       }),
-      setResolvedZone: (zone) => set({ 
-        resolvedZone: zone,
-        deliveryFee: zone?.deliveryFee ?? 1500,
-      }),
-      setDeliveryFee: (fee) => set({ deliveryFee: fee }),
+      setResolvedZone: (zone) => set({ resolvedZone: zone }),
+      setDeliveryAddress: (deliveryAddress) => set({ deliveryAddress }),
     }),
     {
       name: 'chopnchop-context', // Key used in localStorage
