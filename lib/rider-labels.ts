@@ -1,5 +1,6 @@
+import { locationOf } from "@/lib/hub-location";
 import { formatTime } from "@/services/customer/menu.service";
-import { ApplicationStatus, BatchStatus, EarningStatus, FailureReason, IncidentStatus, IncidentType, RiderBatch, RiderStatus, StopStatus, VehicleType, WithdrawalStatus } from "@/types/rider";
+import { ApplicationStatus, BatchStatus, DeliveryStop, EarningStatus, FailureReason, IncidentStatus, IncidentType, RiderBatch, RiderStatus, StopStatus, VehicleType, WithdrawalStatus } from "@/types/rider";
 
 /** The same short number that the backend uses in its messages to riders. */
 export const batchNumber = (batchId: string) => `#${batchId.slice(0, 8).toUpperCase()}`;
@@ -21,9 +22,15 @@ export function deliveryWindow({ deliverFrom, deliverUntil }: Pick<RiderBatch, "
 export const directionsTo = (destination: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 
+const placeInNigeria = (...parts: (string | null | undefined)[]) => [...parts, "Nigeria"].filter(Boolean).join(", ");
+
 export function hubDestination(hub: NonNullable<RiderBatch["hub"]>): string {
-  return hub.latitude != null && hub.longitude != null ? `${hub.latitude},${hub.longitude}` : hub.address;
+  const location = locationOf(hub);
+  return location ? `${location.latitude},${location.longitude}` : placeInNigeria(hub.address, hub.city, hub.state);
 }
+
+/** Customers type only their street, which many towns have. */
+export const stopDestination = (stop: DeliveryStop, batch: RiderBatch) => placeInNigeria(stop.address, batch.zoneName, batch.hub?.state);
 
 export const VEHICLES: Record<VehicleType, string> = {
   BICYCLE: "Bicycle",

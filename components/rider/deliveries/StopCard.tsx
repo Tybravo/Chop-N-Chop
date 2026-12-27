@@ -5,12 +5,13 @@ import { Navigation, Phone } from "lucide-react";
 import { SelectField } from "@/components/rider/common/FormField";
 import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
 import { StatusChip } from "@/components/rider/common/StatusChip";
-import { directionsTo, FAILURE_REASONS, STOP_STATUS } from "@/lib/rider-labels";
+import { directionsTo, FAILURE_REASONS, STOP_STATUS, stopDestination } from "@/lib/rider-labels";
 import { deliveryService } from "@/services/rider/delivery.service";
-import { DeliveryStop, FailureReason } from "@/types/rider";
+import { DeliveryStop, FailureReason, RiderBatch } from "@/types/rider";
 
 interface StopCardProps {
   stop: DeliveryStop;
+  batch: RiderBatch;
   isOpen: boolean;
   onOpen: () => void;
   busy: string;
@@ -22,7 +23,7 @@ const CODE_LENGTH = 6;
 const TEXTAREA = "block w-full p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-[#FC6B31] focus:border-[#FC6B31] bg-white dark:bg-gray-800 text-gray-900 dark:text-white";
 const LINK = "flex items-center justify-center gap-2 py-3 px-4 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:border-[#FC6B31] transition-colors";
 
-export function StopCard({ stop, isOpen, onOpen, busy, act }: StopCardProps) {
+export function StopCard({ stop, batch, isOpen, onOpen, busy, act }: StopCardProps) {
   const isFinished = !!stop.finishedAt;
   return (
     <li className={`admin-card p-6 space-y-5 ${isFinished ? "opacity-70" : ""}`}>
@@ -41,13 +42,13 @@ export function StopCard({ stop, isOpen, onOpen, busy, act }: StopCardProps) {
       {isFinished
         ? stop.failureReason && <p className="text-sm text-gray-600 dark:text-gray-300">{FAILURE_REASONS[stop.failureReason]}{stop.failureNotes ? `: ${stop.failureNotes}` : ""}</p>
         : isOpen
-          ? <StopActions stop={stop} busy={busy} act={act} />
+          ? <StopActions stop={stop} batch={batch} busy={busy} act={act} />
           : <PrimaryButton variant="outline" className="w-full" onClick={onOpen}>Open this stop</PrimaryButton>}
     </li>
   );
 }
 
-function StopActions({ stop, busy, act }: Pick<StopCardProps, "stop" | "busy" | "act">) {
+function StopActions({ stop, batch, busy, act }: Pick<StopCardProps, "stop" | "batch" | "busy" | "act">) {
   const codeId = useId();
   const [code, setCode] = useState("");
   const [isReporting, setIsReporting] = useState(false);
@@ -62,7 +63,7 @@ function StopActions({ stop, busy, act }: Pick<StopCardProps, "stop" | "busy" | 
     <div className="space-y-4">
       {stop.customerName && <p className="text-sm text-gray-700 dark:text-gray-300">Customer: <span className="font-medium">{stop.customerName}</span></p>}
       <div className="grid grid-cols-2 gap-3">
-        <a href={directionsTo(stop.address)} target="_blank" rel="noopener noreferrer" className={LINK}><Navigation className="w-4 h-4" /> Directions</a>
+        <a href={directionsTo(stopDestination(stop, batch))} target="_blank" rel="noopener noreferrer" className={LINK}><Navigation className="w-4 h-4" /> Directions</a>
         {stop.phone && <a href={`tel:${stop.phone}`} className={LINK}><Phone className="w-4 h-4" /> Call</a>}
       </div>
 

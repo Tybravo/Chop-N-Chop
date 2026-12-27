@@ -51,7 +51,7 @@ export interface RiderBatch {
   batchId: string;
   status: BatchStatus;
   zoneName: string | null;
-  hub: { id: string; name: string; address: string; latitude: number | null; longitude: number | null } | null;
+  hub: { id: string; name: string; address: string; city?: string | null; state?: string | null; latitude: number | null; longitude: number | null } | null;
   deliverFrom: string | null;
   deliverUntil: string | null;
   orders: number;
