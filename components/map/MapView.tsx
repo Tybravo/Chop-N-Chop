@@ -78,7 +78,7 @@ export default function MapView({ label, points, start = { latitude: 6.5244, lon
 
   return (
     <div className={`relative overflow-hidden rounded-2xl border border-gray-200 dark:border-zinc-700 bg-gray-100 dark:bg-zinc-800 ${className}`}>
-      <div ref={box} role="region" aria-label={label} className="absolute inset-0" />
+      <div ref={box} role="region" aria-label={label} className="h-full w-full" />
       {isBroken && (
         <p role="status" className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-zinc-800 p-6 text-center text-[13px] text-gray-600 dark:text-gray-300">
           The map isn&apos;t available right now. Everything else works without it.

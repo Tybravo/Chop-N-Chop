@@ -19,6 +19,8 @@ export function DoorOnMap({ hubId, door, onChange }: DoorOnMapProps) {
   const [isOpen, setIsOpen] = useState(!!door);
   const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState("");
+  /** Counts the positions from the phone: each one starts the map anew there, wherever the customer had moved it. */
+  const [located, setLocated] = useState(0);
   /** Unknown until the hub has been asked for, so the map starts in the right part of the country. */
   const [start, setStart] = useState<Coordinates | null | undefined>();
 
@@ -39,8 +41,10 @@ export function DoorOnMap({ hubId, door, onChange }: DoorOnMapProps) {
     setIsLocating(true);
     try {
       const position = await currentPosition();
-      if (isInNigeria(position)) place(position);
-      else setError("You seem to be outside Nigeria. Tap the map at your door instead.");
+      if (isInNigeria(position)) {
+        place(position);
+        setLocated((count) => count + 1);
+      } else setError("You seem to be outside Nigeria. Tap the map at your door instead.");
     } catch {
       setError("Your phone didn't share its position. Tap the map at your door instead.");
     } finally {
@@ -67,7 +71,7 @@ export function DoorOnMap({ hubId, door, onChange }: DoorOnMapProps) {
       {start === undefined
         ? <div className="h-72 rounded-2xl bg-gray-100 dark:bg-zinc-800 animate-pulse" />
         : (
-          <StreetMap label="Map to mark your door" points={door ? [door] : []} start={start ?? undefined} startZoom={start ? 13 : 10} onTap={place}>
+          <StreetMap key={located} label="Map to mark your door" points={door ? [door] : []} start={start ?? undefined} startZoom={start ? 13 : 10} onTap={place}>
             {door && <MapMarker place={door} onMove={place} isPin><DoorPin label="Your door" /></MapMarker>}
           </StreetMap>
         )}
