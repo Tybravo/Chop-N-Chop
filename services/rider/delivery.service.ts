@@ -1,4 +1,5 @@
 import { riderApiClient } from "@/lib/axios";
+import type { Coordinates } from "@/lib/map-location";
 import { BatchDetails, FailureReason, PickupManifest } from "@/types/rider";
 
 export const deliveryService = {
@@ -13,6 +14,11 @@ export const deliveryService = {
   /** Starts the route if the rider counted as many packages as the hub packed. */
   confirmPickup: async (batchId: string, verifiedPackageCount: number) => {
     await riderApiClient.post(`/api/v1/riders/assignments/${batchId}/pickup`, { verifiedPackageCount });
+  },
+
+  /** Only the customer of this order and operations can see it. */
+  sharePosition: async (location: Coordinates, orderId: string) => {
+    await riderApiClient.put("/api/v1/rider/delivery/position", { location, orderId });
   },
 
   /** Also tells the customer that the rider is at the door. */
