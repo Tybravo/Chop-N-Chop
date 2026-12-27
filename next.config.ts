@@ -9,11 +9,12 @@ const withPWA = withPWAInit({
   disable: process.env.NODE_ENV === "development",
   workboxOptions: {
     disableDevLogs: true,
-    // Prevents the service worker from caching admin, vendor and rider routes
+    // Prevents the service worker from caching admin, vendor, rider and hub routes
     exclude: [
       /\/admin\/.*$/i,
       /\/vendor\/.*$/i,
-      /\/rider\/.*$/i
+      /\/rider\/.*$/i,
+      /\/hub\/.*$/i
     ],
     runtimeCaching: [
       {

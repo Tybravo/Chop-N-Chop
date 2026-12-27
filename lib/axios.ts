@@ -211,68 +211,81 @@ adminApiClient.interceptors.response.use(
 );
 
 // ==========================================
-// 4. Rider API Client
+// 4. Rider and Hub API Clients
 // ==========================================
-export const riderSession = {
-  exists: () => typeof window !== 'undefined' && !!localStorage.getItem('rider_access_token'),
-  save: (accessToken: string, refreshToken?: string | null) => {
-    localStorage.setItem('rider_access_token', accessToken);
-    if (refreshToken) localStorage.setItem('rider_refresh_token', refreshToken);
-  },
-  clear: () => {
-    localStorage.removeItem('rider_access_token');
-    localStorage.removeItem('rider_refresh_token');
-  },
-};
+/** A client with its own session, so that somebody can be signed in to several portals at once. */
+function createPortalClient(portal: 'rider' | 'hub') {
+  const accessKey = `${portal}_access_token`;
+  const refreshKey = `${portal}_refresh_token`;
 
-export const riderApiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://api.chopnchop.com/v1',
-  timeout: 30000,
-  headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    'X-App-Brand': 'CHOP_N_CHOP',
-  },
-});
+  const session = {
+    accessKey,
+    accessToken: () => (typeof window === 'undefined' ? null : localStorage.getItem(accessKey)),
+    exists: () => !!session.accessToken(),
+    save: (accessToken: string, refreshToken?: string | null) => {
+      localStorage.setItem(accessKey, accessToken);
+      if (refreshToken) localStorage.setItem(refreshKey, refreshToken);
+    },
+    clear: () => {
+      localStorage.removeItem(accessKey);
+      localStorage.removeItem(refreshKey);
+    },
+  };
 
-riderApiClient.interceptors.request.use((config) => {
-  if (riderSession.exists()) {
-    config.headers.set('Authorization', `Bearer ${localStorage.getItem('rider_access_token')}`);
-  }
-  return config;
-});
+  const client = axios.create({
+    baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://api.chopnchop.com/v1',
+    timeout: 30000,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-App-Brand': 'CHOP_N_CHOP',
+    },
+  });
 
-// Requests that fail together share one refresh
-let riderRefresh: Promise<void> | null = null;
-
-const refreshRiderSession = async () => {
-  const { data } = await axios.post(
-    `${riderApiClient.defaults.baseURL}/api/v1/auth/refresh`,
-    { token: localStorage.getItem('rider_refresh_token') },
-    { headers: { 'X-App-Brand': 'CHOP_N_CHOP' }, timeout: 30000 }
-  );
-  riderSession.save(data.access_token, data.refresh_token);
-};
-
-riderApiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const request = error.config;
-    if (error.response?.status !== 401 || !request || request._retry || !riderSession.exists()) {
-      return Promise.reject(error);
+  client.interceptors.request.use((config) => {
+    if (session.exists()) {
+      config.headers.set('Authorization', `Bearer ${session.accessToken()}`);
     }
-    request._retry = true;
-    try {
-      riderRefresh ??= refreshRiderSession().finally(() => { riderRefresh = null; });
-      await riderRefresh;
-    } catch (refreshError) {
-      // Without a connection the session may still be good; only a refusal ends it
-      if (axios.isAxiosError(refreshError) && refreshError.response) {
-        riderSession.clear();
-        window.location.href = '/rider/login';
+    return config;
+  });
+
+  // Requests that fail together share one refresh
+  let refreshing: Promise<void> | null = null;
+
+  const refresh = async () => {
+    const { data } = await axios.post(
+      `${client.defaults.baseURL}/api/v1/auth/refresh`,
+      { token: localStorage.getItem(refreshKey) },
+      { headers: { 'X-App-Brand': 'CHOP_N_CHOP' }, timeout: 30000 }
+    );
+    session.save(data.access_token, data.refresh_token);
+  };
+
+  client.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const request = error.config;
+      if (error.response?.status !== 401 || !request || request._retry || !session.exists()) {
+        return Promise.reject(error);
       }
-      return Promise.reject(error);
+      request._retry = true;
+      try {
+        refreshing ??= refresh().finally(() => { refreshing = null; });
+        await refreshing;
+      } catch (refreshError) {
+        // Without a connection the session may still be good; only a refusal ends it
+        if (axios.isAxiosError(refreshError) && refreshError.response) {
+          session.clear();
+          window.location.href = `/${portal}/login`;
+        }
+        return Promise.reject(error);
+      }
+      return client(request);
     }
-    return riderApiClient(request);
-  }
-);
+  );
+
+  return { client, session };
+}
+
+export const { client: riderApiClient, session: riderSession } = createPortalClient('rider');
+export const { client: hubApiClient, session: hubSession } = createPortalClient('hub');

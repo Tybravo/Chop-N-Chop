@@ -35,7 +35,7 @@ export function RiderAuthProvider({ children }: { children: React.ReactNode }) {
   }, [reload, router]);
 
   const logout = useCallback(() => {
-    const token = localStorage.getItem("rider_access_token");
+    const token = riderSession.accessToken();
     riderSession.clear();
     void reload();
     router.replace("/rider/login");
@@ -44,7 +44,7 @@ export function RiderAuthProvider({ children }: { children: React.ReactNode }) {
 
   // Signing out in one tab signs out the others
   useEffect(() => {
-    const onStorage = (event: StorageEvent) => { if (event.key === "rider_access_token") void reload(); };
+    const onStorage = (event: StorageEvent) => { if (event.key === riderSession.accessKey) void reload(); };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [reload]);
