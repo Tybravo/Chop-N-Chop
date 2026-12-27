@@ -1,4 +1,4 @@
-export type AdminRole = "SUPER_ADMIN" | "ORG_ADMIN" | "ADMIN" | "SUB_ADMIN" | "OFFICE_STAFF" | "RIDER" | "CUSTOMER" | "VENDOR";
+export type AdminRole = "SUPER_ADMIN" | "ORG_ADMIN" | "ADMIN" | "FINANCE_ADMIN" | "HUB_STAFF" | "SUB_ADMIN" | "OFFICE_STAFF" | "RIDER" | "CUSTOMER" | "VENDOR";
 
 export interface UserProfileResponse {
   id: string;
@@ -71,7 +71,7 @@ export interface InviteAdminPayload {
   email: string;
   phone: string;
   assignedBrand: "CHOP_N_CHOP" | "DRIVE_THRU_AFIA" | "";
-  role: "ADMIN" | "STAFF" | "VENDOR" | "RIDER" | "";
+  role: "ORG_ADMIN" | "ADMIN" | "FINANCE_ADMIN" | "HUB_STAFF" | "VENDOR" | "RIDER" | "";
 }
 
 export interface InviteAdminResponse {
@@ -268,28 +268,50 @@ export const DROP_WINDOW_TYPES: DropWindowType[] = [
   "ALL_DAY",
 ];
 
-/** Date-only in "YYYY-MM-DD" (ISO), e.g. "2026-01-28". */
 export interface ConfigureDropWindowRequest {
-  date: string;
-  /**
-   * The delivery windows this period applies to.
-   * Exactly the windows the admin selected via the chip selector.
-   */
-  windowTypes: DropWindowType[];
-  /** Time From as 24-hour "HH:mm:ss" (converted from 12-hour AM/PM UI). */
-  timeFrom: string;
-  /** Time To as 24-hour "HH:mm:ss" (converted from 12-hour AM/PM UI). */
-  timeTo: string;
+  /** Date-only in "YYYY-MM-DD" (ISO), e.g. "2026-01-28". */
+  activeDate: string;
+  /** The meal windows the admin selected via the chip selector. */
+  mealWindows: DropWindowType[];
+  /** 24-hour "HH:mm:ss" (converted from 12-hour AM/PM UI). */
+  startTime: string;
+  /** 24-hour "HH:mm:ss" (converted from 12-hour AM/PM UI). */
+  endTime: string;
+}
+
+/** One meal menu (e.g. LUNCH) inside a drop window. */
+export interface DropMenuSummary {
+  id: string;
+  category: string;
+  status?: string;
+  /** When vendors have to be at the hub, in Lagos time. */
+  vendorDropoffDeadline?: string;
+}
+
+/** A time customers can choose at checkout. */
+export interface DeliveryTime {
+  id: string;
+  startTime: string;
+  endTime: string;
+  maxOrders: number;
+  bookedOrders: number;
+}
+
+export interface NewDeliveryTime {
+  /** 24-hour "HH:mm". */
+  startTime: string;
+  endTime: string;
+  maxOrders: number;
 }
 
 export interface DropWindowResponse {
   id: string;
-  date: string;
-  windowType: DropWindowType;
+  activeDate: string;
   /** 24-hour "HH:mm:ss" from the backend. */
-  timeFrom: string;
+  startTime: string;
   /** 24-hour "HH:mm:ss" from the backend. */
-  timeTo: string;
+  endTime: string;
   status?: string;
+  dropMenus: DropMenuSummary[];
 }
 
