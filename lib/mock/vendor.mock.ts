@@ -1,39 +1,9 @@
 import { 
-  VendorProfile, 
   Meal, 
   VendorOrder, 
-  PayoutRecord, 
   KycRecord, 
-  SupportTicket, 
-  VendorDashboardStats 
+  SupportTicket
 } from "@/types/vendor";
-
-export const mockVendorProfile: VendorProfile = {
-  id: "vendor_1",
-  businessName: "Chop N Chop Kitchen",
-  ownerName: "John Doe",
-  email: "vendor@chopnchop.com",
-  phone: "+2348000000000",
-  businessAddress: "123 Food Street, Lagos",
-  businessCategory: "Restaurant",
-  businessDescription: "Quality meals at affordable prices",
-  vendorStatus: "APPROVED",
-  kycStatus: "APPROVED",
-  kycCompleted: true,
-  isStoreOnline: true,
-  joinedAt: "2023-01-01T00:00:00Z",
-};
-
-export const mockVendorStats: VendorDashboardStats = {
-  totalOrders: 150,
-  acceptedOrders: 140,
-  dispatchedOrders: 130,
-  deliveredOrders: 125,
-  returnedOrders: 5,
-  totalEarnings: 500000,
-  completedOrdersEarnings: 450000,
-  availableBalance: 50000,
-};
 
 export const mockMeals: Meal[] = [
   {
@@ -92,25 +62,6 @@ export const mockOrders: VendorOrder[] = [
     deliverySlot: "1:00 PM - 2:00 PM",
     status: "PREPARING",
     createdAt: new Date().toISOString(),
-  },
-];
-
-export const mockPayouts: PayoutRecord[] = [
-  {
-    id: "pay_1",
-    vendorId: "vendor_1",
-    amount: 100000,
-    status: "COMPLETED",
-    date: "2023-10-01T10:00:00Z",
-    reference: "REF-12345",
-  },
-  {
-    id: "pay_2",
-    vendorId: "vendor_1",
-    amount: 50000,
-    status: "PENDING",
-    date: "2023-10-15T10:00:00Z",
-    reference: "REF-67890",
   },
 ];
 

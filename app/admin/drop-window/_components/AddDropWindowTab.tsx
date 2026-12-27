@@ -10,13 +10,7 @@ import {
   PERIODS,
   twelveTo24String,
 } from "@/lib/hub-time";
-
-const WINDOW_LABELS: Record<DropWindowType, string> = {
-  BREAKFAST: "Breakfast",
-  LUNCH: "Lunch",
-  DINNER: "Dinner",
-  ALL_DAY: "All Day",
-};
+import { WINDOW_LABELS } from "./drop-window-labels";
 
 type Period = (typeof PERIODS)[number];
 type DateRange = "today" | "tomorrow" | "custom";
@@ -87,10 +81,10 @@ export default function AddDropWindowTab() {
     setLoading(true);
     try {
       await dropWindowService.configureWindow({
-        date: resolveDate(),
-        windowTypes: selectedWindows,
-        timeFrom,
-        timeTo,
+        activeDate: resolveDate(),
+        mealWindows: selectedWindows,
+        startTime: timeFrom,
+        endTime: timeTo,
       });
       setMessage({
         type: "success",

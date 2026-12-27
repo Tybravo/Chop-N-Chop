@@ -157,6 +157,8 @@ function VerifyOtpForm() {
           avatarUrl: displayAvatar,
           createdAt: new Date().toISOString(),
         });
+      } else {
+        setError("The server did not sign you in. Please try again.");
       }
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -234,9 +236,6 @@ function VerifyOtpForm() {
                 {showOtp ? <EyeOff className="h-6 w-6" /> : <Eye className="h-6 w-6" />}
               </button>
             </div>
-            <p className="text-xs text-gray-400 mt-2 text-center">
-              Hint: Use &quot;123456&quot; for mock login
-            </p>
           </div>
 
           <button

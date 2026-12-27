@@ -1,15 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { vendorService } from "@/services/vendor/vendor.service";
-import { VendorDashboardStats } from "@/types/vendor";
 import { useVendorAuth } from "@/context/VendorAuthContext";
 import { 
-  ShoppingBag, 
-  CheckCircle2, 
-  Truck, 
-  PackageCheck, 
-  RotateCcw,
   Power,
   Shield,
   AlertTriangle,
@@ -17,43 +9,14 @@ import {
   FileText
 } from "lucide-react";
 
-const emptyStats: VendorDashboardStats = {
-  totalOrders: 0,
-  acceptedOrders: 0,
-  dispatchedOrders: 0,
-  deliveredOrders: 0,
-  returnedOrders: 0,
-  totalEarnings: 0,
-  completedOrdersEarnings: 0,
-  availableBalance: 0,
-};
-
 export default function VendorDashboardPage() {
   const { user, updateUser } = useVendorAuth();
-  const [stats, setStats] = useState<VendorDashboardStats>(emptyStats);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const statsData = await vendorService.getStats();
-        setStats(statsData);
-      } catch (error) {
-        console.warn("Stats API unavailable, showing empty state:", error);
-        setStats(emptyStats);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
   const handleToggleStatus = () => {
     if (!user) return;
     updateUser({ isStoreOnline: !user.isStoreOnline });
   };
 
-  if (loading || !user) {
+  if (!user) {
     return (
       <div className="flex items-center justify-center h-full min-h-[50vh]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FC6B31]"></div>
@@ -133,14 +96,6 @@ export default function VendorDashboardPage() {
     }
   };
 
-  const statCards = [
-    { title: "Total Orders", value: stats.totalOrders, icon: ShoppingBag, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-900/20" },
-    { title: "Accepted", value: stats.acceptedOrders, icon: CheckCircle2, color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-indigo-900/20" },
-    { title: "Dispatched", value: stats.dispatchedOrders, icon: Truck, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-900/20" },
-    { title: "Delivered", value: stats.deliveredOrders, icon: PackageCheck, color: "text-green-500", bg: "bg-green-50 dark:bg-green-900/20" },
-    { title: "Returned", value: stats.returnedOrders, icon: RotateCcw, color: "text-red-500", bg: "bg-red-50 dark:bg-red-900/20" },
-  ];
-
   const workflowStages = [
     "PENDING", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED"
   ];
@@ -182,33 +137,6 @@ export default function VendorDashboardPage() {
             <Power className={`h-4 w-4 ${user.isStoreOnline ? "text-[#FC6B31]" : "text-gray-400"}`} />
           </span>
         </button>
-      </div>
-
-      {/* Summary Cards */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Overview</h3>
-        {/* Mobile: Horizontal carousel, Desktop: Grid */}
-        <div className="flex overflow-x-auto lg:overflow-visible lg:grid lg:grid-cols-5 gap-4 py-2 pb-4 snap-x snap-mandatory hide-scrollbar">
-          {statCards.map((stat, idx) => {
-            const Icon = stat.icon;
-            return (
-              <div 
-                key={idx} 
-                className="admin-card min-w-[200px] lg:min-w-0 flex-shrink-0 snap-start p-5 flex flex-col gap-4"
-              >
-                <div className="flex justify-between items-start">
-                  <div className={`p-3 rounded-xl ${stat.bg}`}>
-                    <Icon className={`w-6 h-6 ${stat.color}`} />
-                  </div>
-                </div>
-                <div>
-                  <h4 className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</h4>
-                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">{stat.title}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       {/* Workflow Stepper */}

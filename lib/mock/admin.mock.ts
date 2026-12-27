@@ -78,8 +78,6 @@ export const MOCK_DASHBOARD_DATA: DashboardData = {
   recentAdmins: MOCK_ADMINS,
 };
 
-export const MOCK_VALID_OTP = "123456";
-
 export const MOCK_CUSTOMERS: Customer[] = [
   { id: "CUST-01", name: "Lisa Wong", email: "lisa.w@example.com", phone: "+2348012345678", totalOrders: 15, status: "ACTIVE", joinedAt: "2023-10-12" },
   { id: "CUST-02", name: "Ahamed Bello", email: "ahamed.b@example.com", phone: "+2348023456789", totalOrders: 4, status: "ACTIVE", joinedAt: "2024-01-05" },

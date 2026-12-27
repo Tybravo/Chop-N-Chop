@@ -78,11 +78,10 @@ export interface CreateDishPayload {
   servings: number;
   allergens: string[];
   tags: string[];
-  isSoldOut?: boolean;
 }
 
 /**
- * Paginated response for GET /api/v1/vendor/catalog/dishes/
+ * Paginated response for GET /api/v1/vendor/catalog/dishes
  * (Spring Page<T> shape — content/items + pagination metadata).
  */
 export interface VendorDishPage {
@@ -107,9 +106,6 @@ export interface VendorDish {
   fixedPrice: number;
   isSoldOut: boolean;
   vendorName: string;
-  /** Remaining quantity/servings available for the current ordering window. */
-  remainingQuantity: number;
-  pickupWindow: string;
   ingredientsText: string;
   /** Stored as a plain-text line in the backend response. */
   preparationTime: string;
@@ -140,9 +136,25 @@ export interface VendorOrder {
   createdAt: string;
 }
 
+/** Balances returned by GET /api/v1/wallet/me. */
+export interface VendorWallet {
+  availableBalance: number;
+  /** Paid by customers for orders that are not delivered yet. */
+  pendingEscrowBalance: number;
+  totalWithdrawn: number;
+}
+
+/** One movement returned by GET /api/v1/vendor/wallet/history. */
+export interface WalletLedgerEntry {
+  id: string;
+  type: string;
+  amount: number;
+  referenceId: string;
+  createdAt: string;
+}
+
 export interface PayoutRecord {
   id: string;
-  vendorId: string;
   amount: number;
   status: "COMPLETED" | "PENDING" | "FAILED";
   date: string;
@@ -165,17 +177,6 @@ export interface SupportTicket {
   message: string;
   status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
   createdAt: string;
-}
-
-export interface VendorDashboardStats {
-  totalOrders: number;
-  acceptedOrders: number;
-  dispatchedOrders: number;
-  deliveredOrders: number;
-  returnedOrders: number;
-  totalEarnings: number;
-  completedOrdersEarnings: number;
-  availableBalance: number;
 }
 
 // ==========================================

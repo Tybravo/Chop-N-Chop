@@ -1,5 +1,4 @@
 import { VendorProfile, InitiateVendorRecoveryPayload, VendorResetPinPayload, ChangeVendorPinPayload, VendorResetPinResponse } from "@/types/vendor";
-import { mockVendorProfile } from "@/lib/mock/vendor.mock";
 import axios from "axios";
 import { formatApiError } from "@/lib/format-error";
 
@@ -70,10 +69,13 @@ export const authService = {
       const response = await vendorApiClient.post("/api/v1/vendors/auth/login", payload);
       
       const token = response.data?.data?.access_token || response.data?.access_token;
-      const userId = response.data?.data?.user_id || response.data?.data?.id || "mock_id";
+      const userId = response.data?.data?.user_id || response.data?.data?.id || "";
+      if (!token) {
+        throw new Error("The server did not sign you in. Please try again.");
+      }
       
       // Store token immediately so subsequent API calls can use it
-      if (token && typeof window !== "undefined") {
+      if (typeof window !== "undefined") {
         localStorage.setItem("vendor_access_token", token);
       }
 
@@ -138,22 +140,14 @@ export const authService = {
     }
   },
 
-  verifyOtp: async (email: string, otp: string): Promise<{ success: boolean; token: string; user: VendorProfile }> => {
+  /** Confirms the vendor's email only; the backend does not sign the vendor in here. */
+  verifyOtp: async (email: string, otp: string): Promise<{ success: boolean; message: string }> => {
     try {
       const response = await vendorApiClient.post("/api/v1/vendors/verify", { email, otp });
       
-      // Fallback to mock profile if the backend doesn't return the full user object yet
-      const userData = response.data?.user || response.data?.vendor || {
-        ...mockVendorProfile,
-        email: email,
-      } as VendorProfile;
-      
-      const token = response.data?.token || response.data?.accessToken || "mock_vendor_token";
-
       return {
         success: true,
-        token: token,
-        user: userData,
+        message: response.data?.message || "Email verified successfully",
       };
     } catch (error: unknown) {
       throw new Error(formatApiError(error, "Invalid OTP or expired"));

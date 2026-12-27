@@ -1,4 +1,4 @@
-import { VendorProfile, VendorDashboardStats, VendorStatusData } from "@/types/vendor";
+import { VendorProfile, VendorStatusData } from "@/types/vendor";
 import { vendorApiClient } from "@/services/vendor/auth.service";
 
 const formatBackendError = (error: unknown, fallback: string): string => {
@@ -150,11 +150,6 @@ export const vendorService = {
       kycCompleted: data?.kycCompleted ?? false,
       isStoreOnline: data?.isStoreOnline ?? false,
     };
-  },
-
-  getStats: async (): Promise<VendorDashboardStats> => {
-    const response = await vendorApiClient.get("/api/v1/vendors/me/stats");
-    return response.data?.data || response.data;
   },
 
   getManifest: async (date: string, hubId?: string): Promise<ManifestResponse> => {
