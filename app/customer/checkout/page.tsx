@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useCallback, useEffect, useState, Suspense } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ShieldCheck, Loader2, Tag, ChevronRight, Smartphone, Mail, Clock } from "lucide-react";
@@ -10,10 +10,16 @@ import { customerApiClient } from "@/lib/api/customerApiClient";
 import { getOpenDrops, slotLabel, type Drop } from "@/services/customer/menu.service";
 import { toResolvedZone, zoneService, type Zone } from "@/services/customer/zone.service";
 import {
-  applyPromo, CheckoutError, errorMessage, isPaymentConfirmed, markOrderPaid, removePromo, rememberOrder, startPayment, syncCart,
+  applyPromo, canStillBePaid, CheckoutError, errorMessage, isPaymentConfirmed, markOrderPaid, removePromo, rememberOrder, startPayment, syncCart,
   type ServerCart, type StartedPayment,
 } from "@/services/customer/checkout.service";
+import { openPaymentWindow } from "@/services/customer/paystack.service";
 import axios from "axios";
+
+const NOT_PAID = "Your payment didn't go through, so the order isn't confirmed. Your cart is still here, and you can try again.";
+const NOT_CHECKED = "We couldn't check your payment yet. If money left your account, please don't pay again: you'll get a confirmation by email once it arrives.";
+const TRANSFER_CHECKS = 24;
+const TRANSFER_CHECK_MS = 5_000;
 
 /** A drop to order from, with one of its delivery times if it has any. */
 interface DeliveryChoice {
@@ -73,9 +79,9 @@ function CheckoutContent() {
 
   const [isLoadingReview, setIsLoadingReview] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(() => Boolean(searchParams.get("reference")));
-  /** Set when the order costs something else than was shown, so the customer can agree first. */
-  const [changedPayment, setChangedPayment] = useState<StartedPayment | null>(null);
+  const [checking, setChecking] = useState<"payment" | "transfer" | null>(() => searchParams.get("reference") ? "payment" : null);
+  /** The order waiting for its payment. Kept when the payment window is closed, so paying again continues it. */
+  const [payment, setPayment] = useState<StartedPayment | null>(null);
 
   // ==========================================
   // 2. LOADING
@@ -103,35 +109,29 @@ function CheckoutContent() {
     fetchProfile();
   }, []);
 
-  // Going back from Paystack can restore this page as it was left, with its button still busy
-  useEffect(() => {
-    const handleReturn = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsProcessing(false);
-    };
-    window.addEventListener("pageshow", handleReturn);
-    return () => window.removeEventListener("pageshow", handleReturn);
-  }, []);
+  const finishIfPaid = useCallback(async (paidReference: string): Promise<boolean> => {
+    if (!(await isPaymentConfirmed(paidReference))) return false;
+    markOrderPaid(paidReference);
+    clearCart();
+    router.replace(`/customer/success?reference=${encodeURIComponent(paidReference)}`);
+    return true;
+  }, [clearCart, router]);
 
-  // Paystack sends the customer back here with the payment's reference
+  // Customers who paid outside the payment window, for example from a link, are sent here by Paystack
   const reference = searchParams.get("reference");
   useEffect(() => {
     if (!reference) return;
     const verifyPayment = async () => {
       try {
-        if (await isPaymentConfirmed(reference)) {
-          markOrderPaid(reference);
-          clearCart();
-          router.replace(`/customer/success?reference=${encodeURIComponent(reference)}`);
-          return;
-        }
-        setNotice("Your payment didn't go through, so the order isn't confirmed. Your cart is still here, and you can try again.");
+        if (await finishIfPaid(reference)) return;
+        setNotice(NOT_PAID);
       } catch {
-        setNotice("We couldn't check your payment yet. If money left your account, please don't pay again: you'll get a confirmation by email once it arrives.");
+        setNotice(NOT_CHECKED);
       }
-      setIsVerifying(false);
+      setChecking(null);
     };
     verifyPayment();
-  }, [reference, router, clearCart]);
+  }, [reference, finishIfPaid]);
 
   // ==========================================
   // 3. COMPUTED VARIABLES & HANDLERS
@@ -143,6 +143,8 @@ function CheckoutContent() {
   const discount = cart?.discountAmount ?? 0;
   const deliveryFee = resolvedZone?.deliveryFee ?? 0;
   const total = (cart?.totalAmount ?? 0) + deliveryFee;
+  /** The delivery fee depends on how busy the area is, so the order can cost more than was shown. */
+  const changedPayment = payment && payment.amount !== total ? payment : null;
 
   const updateCart = (updated: ServerCart) => {
     setCart(updated);
@@ -175,7 +177,7 @@ function CheckoutContent() {
       const open = found.filter((option) => !option.full);
       const chosenEarlier = open.find((option) => option.key === (choiceKey ?? deliveryWindow));
       setChoiceKey(chosenEarlier?.key ?? (open.length === 1 ? open[0].key : null));
-      setChangedPayment(null);
+      setPayment(null);
       setView("review");
       window.scrollTo(0, 0);
     } catch (error) {
@@ -187,7 +189,7 @@ function CheckoutContent() {
 
   const handlePromo = async (change: () => Promise<ServerCart>) => {
     setNotice(null);
-    setChangedPayment(null);
+    setPayment(null);
     setIsProcessing(true);
     try {
       updateCart(await change());
@@ -199,19 +201,58 @@ function CheckoutContent() {
     }
   };
 
-  const handlePay = async () => {
-    setNotice(null);
-    if (changedPayment) {
-      window.location.href = changedPayment.url;
+  /** Looks for a transfer that the bank is still sending. */
+  const waitForTransfer = async (transferReference: string) => {
+    for (let check = 0; check < TRANSFER_CHECKS; check++) {
+      await new Promise((resolve) => setTimeout(resolve, TRANSFER_CHECK_MS));
+      // One failed check says nothing: the connection may be back for the next one
+      if (await finishIfPaid(transferReference).catch(() => false)) return true;
+    }
+    return false;
+  };
+
+  const pay = async (started: StartedPayment) => {
+    setIsProcessing(true);
+    let result;
+    try {
+      result = await openPaymentWindow(started.accessCode);
+    } catch (error) {
+      console.error("The payment window failed", error);
+      setNotice("The payment window couldn't open. Please check your connection and try again.");
+      setIsProcessing(false);
       return;
     }
+
+    try {
+      if (result === "paid" || result === "transfer-pending") setChecking(result === "paid" ? "payment" : "transfer");
+      // Also asked after closing, because the customer may have paid by transfer before
+      if (await finishIfPaid(started.reference)) return;
+      if (result === "transfer-pending") {
+        if (await waitForTransfer(started.reference)) return;
+        setNotice("Your transfer hasn't arrived yet. Please don't pay again: you'll get a confirmation by email once it does.");
+      } else if (result === "refused") {
+        setPayment(null);
+        setNotice("This payment can't be opened anymore. Tap Pay to start a new one.");
+      } else {
+        setNotice(result === "closed" ? "You haven't paid yet. We keep your meals for 30 minutes: tap Pay to continue." : NOT_PAID);
+      }
+    } catch {
+      setNotice(NOT_CHECKED);
+    }
+    setChecking(null);
+    setIsProcessing(false);
+  };
+
+  const handlePay = async () => {
+    setNotice(null);
+    if (payment && canStillBePaid(payment)) return pay(payment);
     if (!cart || !resolvedZone) return;
     if (!choice) return setNotice("Please choose a delivery time.");
 
     setIsProcessing(true);
     try {
       const address = deliveryAddress.trim() + (deliveryNote.trim() ? ` (${deliveryNote.trim()})` : "");
-      const payment = await startPayment({
+      const started = await startPayment({
         cart,
         zoneId: resolvedZone.zoneId,
         dropMenuId: choice.dropMenuId,
@@ -221,26 +262,23 @@ function CheckoutContent() {
         guest: isGuest ? { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim() } : undefined,
       });
       rememberOrder({
-        orderId: payment.orderId,
-        reference: payment.reference,
+        orderId: started.orderId,
+        reference: started.reference,
         createdAt: new Date().toISOString(),
         items: cart.items.map((line) => ({ name: line.name, quantity: line.peopleCount, price: line.totalPrice / line.peopleCount })),
         subtotal,
         discount,
-        deliveryFee: payment.amount - cart.totalAmount,
-        total: payment.amount,
+        deliveryFee: started.amount - cart.totalAmount,
+        total: started.amount,
         address,
         phone: phoneNumber,
         email: email.trim(),
         isGuest,
       });
-      if (payment.amount !== total) {
-        // The delivery fee depends on how busy the area is
-        setChangedPayment(payment);
-        setIsProcessing(false);
-        return;
-      }
-      window.location.href = payment.url;
+      setPayment(started);
+      if (started.amount === total) return pay(started);
+      // Costs something else than was shown, so the customer has to agree first
+      setIsProcessing(false);
     } catch (error) {
       setNotice(errorMessage(error, "We couldn't start your payment. Please try again."));
       setIsProcessing(false);
@@ -250,15 +288,15 @@ function CheckoutContent() {
   // ==========================================
   // VIEW: FULL SCREEN VERIFICATION LOADER
   // ==========================================
-  if (isVerifying) {
+  if (checking) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] dark:bg-zinc-950 flex flex-col items-center justify-center p-6 space-y-6">
         <div className="w-16 h-16 bg-white dark:bg-zinc-900 rounded-2xl flex items-center justify-center shadow-xl shadow-orange-500/10">
           <Loader2 className="w-8 h-8 text-[#FC6B31] animate-spin" />
         </div>
         <div className="text-center space-y-2">
-          <h2 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Verifying Payment</h2>
-          <p className="text-sm font-medium text-gray-500">Please wait while we confirm your transaction with Paystack.</p>
+          <h2 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">{checking === "transfer" ? "Waiting for Your Transfer" : "Checking Your Payment"}</h2>
+          <p className="text-sm font-medium text-gray-500">{checking === "transfer" ? "Banks can take a few minutes. Please keep this page open." : "Please wait while we confirm it."}</p>
         </div>
       </div>
     );
@@ -455,7 +493,7 @@ function CheckoutContent() {
                 name="delivery-time"
                 checked={choiceKey === option.key}
                 disabled={option.full || Boolean(changedPayment)}
-                onChange={() => setChoiceKey(option.key)}
+                onChange={() => { setChoiceKey(option.key); setPayment(null); }}
                 className="accent-[#FC6B31]"
               />
             </label>
@@ -524,7 +562,7 @@ function CheckoutContent() {
             </div>
             <p className="flex items-center gap-2 pt-3 text-[12px] text-gray-500">
               <ShieldCheck className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
-              You pay on Paystack&apos;s secure page, by card, bank transfer or USSD.
+              You pay right here by card, bank transfer or USSD, secured by Paystack.
             </p>
           </div>
         </div>
@@ -533,7 +571,7 @@ function CheckoutContent() {
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[#F8F9FA] via-[#F8F9FA] to-transparent dark:from-zinc-950 dark:via-zinc-950 pb-safe-offset-4 z-[200]">
         <div className="max-w-3xl mx-auto space-y-3">
           {notice && <Notice text={notice} />}
-          {changedPayment && (
+          {changedPayment && !notice && (
             <Notice text={`Your area is busy right now, so delivery costs ₦${shownFee.toLocaleString()} instead of ₦${deliveryFee.toLocaleString()}. Your new total is ₦${shownTotal.toLocaleString()}. Tap Pay to agree, or go back.`} />
           )}
           <button

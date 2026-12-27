@@ -29,7 +29,9 @@ export interface StartedPayment {
   orderId: string;
   reference: string;
   amount: number;
-  url: string;
+  /** Opens the payment window for this order. */
+  accessCode: string;
+  startedAt: number;
 }
 
 /** What the confirmation page shows. Kept on the device, since guests can't load their order from an account. */
@@ -46,6 +48,20 @@ export interface PlacedOrder {
   phone: string;
   email: string;
   isGuest: boolean;
+}
+
+/** An order placed without an account, as kept on the device. */
+export interface GuestOrder {
+  id: string;
+  createdAt: string;
+  totalAmount: number;
+  deliveryFee: number;
+  discount?: number;
+  items: { name: string; quantity: number; price: number }[];
+  status: string;
+  deliveryAddress: string;
+  /** Orders from before tracking existed were saved without it. */
+  phone?: string;
 }
 
 const LAST_ORDER_KEY = "chopnchop_last_order";
@@ -128,7 +144,7 @@ export async function removePromo(cartId: string): Promise<ServerCart> {
   return (await customerApiClient.delete<ServerCart>(`/api/v1/carts/${cartId}/promo`)).data;
 }
 
-/** Places the order, which holds the meals for 30 minutes, and returns the payment page. */
+/** Places the order, which holds the meals for 30 minutes, and prepares its payment. */
 export async function startPayment(details: CheckoutDetails): Promise<StartedPayment> {
   const { cart, zoneId, dropMenuId, dropSlotId, address, guest } = details;
   const phoneNumber = toInternationalPhone(details.phone);
@@ -138,8 +154,11 @@ export async function startPayment(details: CheckoutDetails): Promise<StartedPay
     : await customerApiClient.post("/api/v1/orders",
         { cartId: cart.id, orderType: "DROP", dropMenuId, dropSlotId, deliveryAddress: address, recipientPhone: phoneNumber, zoneId });
   const { orderId, payment } = res.data.data;
-  return { orderId, reference: payment.transactionReference, amount: Number(payment.amount), url: payment.authorizationUrl };
+  return { orderId, reference: payment.transactionReference, amount: Number(payment.amount), accessCode: payment.accessCode, startedAt: Date.now() };
 }
+
+/** The server gives the meals of an unpaid order free after 30 minutes. */
+export const canStillBePaid = (payment: StartedPayment) => Date.now() - payment.startedAt < 25 * 60_000;
 
 /** False when the payment didn't go through. Throws when that couldn't be found out. */
 export async function isPaymentConfirmed(reference: string): Promise<boolean> {
@@ -160,18 +179,28 @@ function read<T>(key: string): T | null {
   }
 }
 
+export const getGuestOrders = (): GuestOrder[] => read<GuestOrder[]>(GUEST_ORDERS_KEY) ?? [];
+
 function saveGuestOrder(order: PlacedOrder, status: string) {
-  const others = (read<{ id: string }[]>(GUEST_ORDERS_KEY) ?? []).filter((saved) => saved.id !== order.orderId);
-  const saved = {
+  const saved: GuestOrder = {
     id: order.orderId,
     createdAt: order.createdAt,
     totalAmount: order.total,
     deliveryFee: order.deliveryFee,
+    discount: order.discount,
     items: order.items,
     status,
     deliveryAddress: order.address,
+    phone: order.phone,
   };
+  const others = getGuestOrders().filter((other) => other.id !== saved.id);
   localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify([saved, ...others].slice(0, 20)));
+}
+
+/** Does nothing for an order that isn't kept on this device. */
+export function updateGuestOrder(orderId: string, change: Partial<GuestOrder>) {
+  localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify(
+    getGuestOrders().map((order) => (order.id === orderId ? { ...order, ...change } : order))));
 }
 
 export function rememberOrder(order: PlacedOrder) {

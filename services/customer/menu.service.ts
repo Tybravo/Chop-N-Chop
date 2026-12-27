@@ -152,7 +152,7 @@ async function getHubMenu(zone: { zoneId: string; hubId?: string } | null): Prom
   try {
     return (await customerApiClient.get<DailyMenu>("/api/v1/catalog/today", { params: { hubId } })).data;
   } catch (error) {
-    // The backend shows this menu to signed-in customers only; guests still get the drops
+    // Only backends from before guests could see this menu; the drops are still shown
     if (axios.isAxiosError(error) && error.response?.status === 401) return null;
     throw error;
   }

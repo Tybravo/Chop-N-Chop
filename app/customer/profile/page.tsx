@@ -11,7 +11,6 @@ import {
   LogOut, 
   ChevronRight,
   ArrowLeft, 
-  Truck, 
   Package,
   ShieldCheck,
   Car,
@@ -22,6 +21,7 @@ import {
   Loader2,
   Camera
 } from "lucide-react";
+import ActiveOrderTracker from "@/components/customer/home/ActiveOrderTracker";
 import { SafeAvatar } from "@/components/SafeAvatar";
 import DesktopProfileDashboard from "./desktop-profile";
 import axios from "axios";
@@ -37,14 +37,6 @@ export interface UserProfile {
   preferredHubId: string;
   marketingOptIn: boolean;
   profilePictureUrl?: string;
-}
-
-interface ApiActiveOrder {
-  id: string;
-  status: string;
-  eta: string;
-  zone: string;
-  pickupCode?: string; 
 }
 
 const decodeJwtPayload = (token: string) => {
@@ -76,7 +68,6 @@ export default function ProfilePage() {
   const [hasToken, setHasToken] = useState(false);
   
   // Active Order State
-  const [activeOrder, setActiveOrder] = useState<ApiActiveOrder | null>(null);
 
   // Edit Profile States
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -116,10 +107,7 @@ export default function ProfilePage() {
     // 2. Fetch the profile data and active order concurrently
     const fetchDashboardData = async () => {
       try {
-        const [profileRes, orderRes] = await Promise.allSettled([
-          customerApiClient.get("/api/v1/user/profile"),
-          customerApiClient.get("/api/v1/orders/active")
-        ]);
+        const [profileRes] = await Promise.allSettled([customerApiClient.get("/api/v1/user/profile")]);
 
         if (profileRes.status === "fulfilled" && profileRes.value.data) {
           const pdata = profileRes.value.data?.data || profileRes.value.data;
@@ -134,10 +122,6 @@ export default function ProfilePage() {
               localStorage.setItem("chopnchop_avatar", pic);
             }
           }
-        }
-
-        if (orderRes.status === "fulfilled" && orderRes.value.data) {
-          setActiveOrder(orderRes.value.data);
         }
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -283,25 +267,7 @@ export default function ProfilePage() {
             </div>
 
             {/* DYNAMIC ACTIVE DROP STATUS WIDGET */}
-            {activeOrder && activeOrder.status !== "DELIVERED" && (
-              <button
-                type="button"
-                onClick={() => router.push(`/customer/tracking/${activeOrder.id}`)}
-                className="w-full text-left bg-gradient-to-r from-[#FC6B31] to-orange-600 rounded-[24px] p-4 text-white shadow-lg shadow-orange-500/20 relative overflow-hidden active:scale-95 transition-transform"
-              >
-                <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-extrabold tracking-wider uppercase bg-white/20 px-2.5 py-0.5 rounded-full">
-                    Live Scheduled Drop
-                  </span>
-                  <Truck className="w-4 h-4 animate-bounce" />
-                </div>
-                <h3 className="text-sm font-bold capitalize">Status: {activeOrder.status.replace(/_/g, ' ')}</h3>
-                <p className="text-[11px] text-orange-100 mt-0.5">
-                  Arriving at {activeOrder.eta} • {activeOrder.zone}
-                </p>
-              </button>
-            )}
+            {hasToken && <ActiveOrderTracker />}
 
             {/* CORE IDENTITY CARD */}
             <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-4 border border-gray-100 dark:border-zinc-800 flex items-start justify-between shadow-sm">
