@@ -1,5 +1,5 @@
 import { adminApiClient } from "@/lib/axios";
-import { BatchApplication, BatchDetails, Incident, IncidentStatus, RiderProfile } from "@/types/rider";
+import { BatchApplication, BatchDetails, Incident, IncidentStatus, RiderOnTheRoad, RiderProfile } from "@/types/rider";
 
 const DELIVERY = "/api/v1/admin/delivery";
 
@@ -13,6 +13,8 @@ export const riderService = {
 
   getBatches: async (date: string): Promise<BatchDetails[]> =>
     (await adminApiClient.get(`${DELIVERY}/batches`, { params: { date } })).data,
+
+  getRidersOnTheRoad: async (): Promise<RiderOnTheRoad[]> => (await adminApiClient.get(`${DELIVERY}/on-the-road`)).data,
 
   /** Groups the paid orders that aren't in a batch yet. */
   generateBatches: async () => { await adminApiClient.post(`${DELIVERY}/generate-batches`); },
