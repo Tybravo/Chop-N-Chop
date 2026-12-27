@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Bike, Clock, MapPin, PackageCheck } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { OrderSteps } from "@/components/customer/orders/OrderSteps";
+import { RiderOnMap } from "@/components/customer/orders/RiderOnMap";
 import { LoadState } from "@/components/rider/common/LoadState";
 import { Notice } from "@/components/rider/common/Notice";
 import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
@@ -16,6 +17,8 @@ import { dayAndTime, deliveryWindow } from "@/lib/rider-labels";
 import { AccessNeededError, orderService, type OrderTracking } from "@/services/customer/order.service";
 
 const CARD = "bg-white dark:bg-zinc-900 rounded-[24px] p-5 border border-gray-100 dark:border-zinc-800 shadow-sm";
+const EVERY_MS = 30_000;
+const ON_THE_WAY_EVERY_MS = 10_000;
 const CODE_NEEDED = ["CONSOLIDATED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY", "RIDER_ARRIVED"];
 
 function PhoneForm({ message, onSubmit }: { message: string; onSubmit: (phone: string) => void }) {
@@ -76,6 +79,8 @@ function Tracking({ order, onChanged }: { order: OrderTracking; onChanged: () =>
         {isUnpaid && <Link href="/customer/checkout" className="flex items-center justify-center min-h-[48px] rounded-xl bg-[#FC6B31] text-white text-[14px] font-bold hover:bg-orange-600">Go to checkout</Link>}
       </section>
 
+      {order.stage === "OUT_FOR_DELIVERY" && <section className={CARD}><RiderOnMap order={order} /></section>}
+
       {needsCode && (
         <section className={`${CARD} text-center space-y-1`}>
           <p className="text-[13px] text-gray-500 dark:text-gray-400">Give your rider this code at the door</p>
@@ -125,16 +130,19 @@ function Tracking({ order, onChanged }: { order: OrderTracking; onChanged: () =>
 export default function OrderTrackingPage() {
   const { id } = useParams<{ id: string }>();
   const [phone, setPhone] = useState<string>();
+  const [everyMs, setEveryMs] = useState(EVERY_MS);
   // Kept as data, because it asks for something else than trying again
   const load = useCallback(async () => {
     try {
-      return { order: await orderService.getTracking(id, phone), accessNeeded: "" };
+      const order = await orderService.getTracking(id, phone);
+      setEveryMs(order.stage === "OUT_FOR_DELIVERY" ? ON_THE_WAY_EVERY_MS : EVERY_MS);
+      return { order, accessNeeded: "" };
     } catch (error) {
       if (error instanceof AccessNeededError) return { order: null, accessNeeded: error.message };
       throw error;
     }
   }, [id, phone]);
-  const { data, error, reload } = useLoad(load, 30_000);
+  const { data, error, reload } = useLoad(load, everyMs);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 pb-32 pt-4 px-4 md:px-8">

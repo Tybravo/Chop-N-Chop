@@ -42,3 +42,14 @@ export function locationText(hub: MaybeLocated): string {
 
 export const mapLink = ({ latitude, longitude }: Coordinates) =>
   `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+
+/** A position with its age. Seconds instead of a time, because the clocks of phones are often wrong. */
+export interface LivePosition extends Coordinates {
+  secondsAgo: number;
+}
+
+export function seenAgo(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 1) return "just now";
+  return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+}
