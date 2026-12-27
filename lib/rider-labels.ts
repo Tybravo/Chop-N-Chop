@@ -1,4 +1,4 @@
-import { locationOf } from "@/lib/hub-location";
+import { locationOf } from "@/lib/map-location";
 import { formatTime } from "@/services/customer/menu.service";
 import { ApplicationStatus, BatchStatus, DeliveryStop, EarningStatus, FailureReason, IncidentStatus, IncidentType, RiderBatch, RiderStatus, StopStatus, VehicleType, WithdrawalStatus } from "@/types/rider";
 
@@ -29,8 +29,9 @@ export function hubDestination(hub: NonNullable<RiderBatch["hub"]>): string {
   return location ? `${location.latitude},${location.longitude}` : placeInNigeria(hub.address, hub.city, hub.state);
 }
 
-/** Customers type only their street, which many towns have. */
-export const stopDestination = (stop: DeliveryStop, batch: RiderBatch) => placeInNigeria(stop.address, batch.zoneName, batch.hub?.state);
+/** The door that the customer marked, or else the address. Customers type only their street, which many towns have. */
+export const stopDestination = ({ location, address }: DeliveryStop, batch: RiderBatch) =>
+  location ? `${location.latitude},${location.longitude}` : placeInNigeria(address, batch.zoneName, batch.hub?.state);
 
 export const VEHICLES: Record<VehicleType, string> = {
   BICYCLE: "Bicycle",

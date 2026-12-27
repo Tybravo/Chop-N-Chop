@@ -10,10 +10,22 @@ const NIGERIA = { south: 4, north: 14, west: 2.5, east: 15 };
 export function parseCoordinates(text: string): Coordinates | null {
   const match = COORDINATES.exec(text.trim());
   if (!match) return null;
-  const [latitude, longitude] = [Number(match[1]), Number(match[2])];
-  const isInNigeria = latitude >= NIGERIA.south && latitude <= NIGERIA.north && longitude >= NIGERIA.west && longitude <= NIGERIA.east;
-  return isInNigeria ? { latitude, longitude } : null;
+  const place = { latitude: Number(match[1]), longitude: Number(match[2]) };
+  return isInNigeria(place) ? place : null;
 }
+
+export const isInNigeria = ({ latitude, longitude }: Coordinates) =>
+  latitude >= NIGERIA.south && latitude <= NIGERIA.north && longitude >= NIGERIA.west && longitude <= NIGERIA.east;
+
+/** Fails when the user refuses or the device doesn't know. */
+export const currentPosition = () => new Promise<Coordinates>((resolve, reject) => {
+  if (!navigator.geolocation) return reject(new Error("This device has no position"));
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+    reject,
+    { enableHighAccuracy: true, timeout: 15000 },
+  );
+});
 
 type MaybeLocated = { latitude?: number | null; longitude?: number | null };
 

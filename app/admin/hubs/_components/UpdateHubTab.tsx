@@ -14,7 +14,7 @@ import {
   formatTime12,
   defaultTime12,
 } from "@/lib/hub-time";
-import { locationOf, locationText, mapLink, parseCoordinates } from "@/lib/hub-location";
+import { locationOf, locationText, mapLink, parseCoordinates } from "@/lib/map-location";
 import { HubLocationField } from "./HubLocationField";
 import {
   Eye,

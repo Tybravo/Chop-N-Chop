@@ -11,7 +11,7 @@ import {
   PERIODS,
   twelveTo24String,
 } from "@/lib/hub-time";
-import { parseCoordinates } from "@/lib/hub-location";
+import { parseCoordinates } from "@/lib/map-location";
 import { HubLocationField } from "./HubLocationField";
 
 const HOUR_RANGE = (

@@ -1,5 +1,6 @@
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import axios from "axios";
+import type { Coordinates } from "@/lib/map-location";
 
 export interface ResolvedZone {
   zoneId: string;
@@ -45,6 +46,10 @@ const publicApiClient = axios.create({
 });
 
 export const zoneService = {
+  async getHubLocation(hubId: string): Promise<Partial<Coordinates>> {
+    return (await publicApiClient.get(`/api/v1/hubs/${hubId}`)).data;
+  },
+
   async resolveLocation(latitude: number, longitude: number): Promise<ResolvedZone> {
     const response = await customerApiClient.post("/api/v1/zones/resolve", { latitude, longitude });
     const data = response.data as Partial<ResolvedZone> & Record<string, unknown>;

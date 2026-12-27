@@ -1,3 +1,5 @@
+import type { Coordinates } from "@/lib/map-location";
+
 export type RiderStatus =
   | "UNVERIFIED"
   | "PENDING_APPROVAL"
@@ -91,6 +93,8 @@ export interface DeliveryStop {
   customerName: string | null;
   phone: string | null;
   address: string;
+  /** The door, if the customer marked it on the map. */
+  location?: Coordinates | null;
   packages: number | null;
   arrivedAt: string | null;
   finishedAt: string | null;

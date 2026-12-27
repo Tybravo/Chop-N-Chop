@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { Coordinates } from "@/lib/map-location";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import { lagosToday } from "@/services/customer/menu.service";
 import type { CartItemLike } from "@/store/useCartStore";
@@ -20,6 +21,8 @@ export interface CheckoutDetails {
   dropMenuId: string;
   dropSlotId?: string;
   address: string;
+  /** The door, if the customer marked it on the map. */
+  location?: Coordinates;
   phone: string;
   /** Only for customers without an account. */
   guest?: { firstName: string; lastName: string; email: string };
@@ -146,13 +149,13 @@ export async function removePromo(cartId: string): Promise<ServerCart> {
 
 /** Places the order, which holds the meals for 30 minutes, and prepares its payment. */
 export async function startPayment(details: CheckoutDetails): Promise<StartedPayment> {
-  const { cart, zoneId, dropMenuId, dropSlotId, address, guest } = details;
+  const { cart, zoneId, dropMenuId, dropSlotId, address, location, guest } = details;
   const phoneNumber = toInternationalPhone(details.phone);
   const res = guest
     ? await customerApiClient.post("/api/v1/orders/guest/initialize",
-        { sessionId: cart.id, dropMenuId, dropSlotId, guest: { ...guest, phoneNumber }, delivery: { address, zoneId } })
+        { sessionId: cart.id, dropMenuId, dropSlotId, guest: { ...guest, phoneNumber }, delivery: { address, zoneId, location } })
     : await customerApiClient.post("/api/v1/orders",
-        { cartId: cart.id, orderType: "DROP", dropMenuId, dropSlotId, deliveryAddress: address, recipientPhone: phoneNumber, zoneId });
+        { cartId: cart.id, orderType: "DROP", dropMenuId, dropSlotId, deliveryAddress: address, recipientPhone: phoneNumber, zoneId, location });
   const { orderId, payment } = res.data.data;
   return { orderId, reference: payment.transactionReference, amount: Number(payment.amount), accessCode: payment.accessCode, startedAt: Date.now() };
 }
