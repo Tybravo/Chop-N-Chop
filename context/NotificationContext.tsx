@@ -1,9 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useState, useEffect, ReactNode } from "react";
+import { useRefresh } from "@/hooks/useRefresh";
 import { customerApiClient } from "@/lib/api/customerApiClient";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://drive-thru-afia.onrender.com";
 
 export type AppNotification = {
   id: string;
@@ -23,76 +22,28 @@ interface NotificationContextType {
   registerDeviceToken: (token: string) => Promise<void>;
 }
 
+const getToken = () => typeof window !== "undefined" ? localStorage.getItem("chopnchop_token") : null;
+
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  // Helper to get auth token
-  const getToken = () => typeof window !== "undefined" ? localStorage.getItem("chopnchop_token") : null;
-
-  // --- Initial Fetch (deferred to idle time so it doesn't block cold start) ---
-  useEffect(() => {
+  const refresh = useCallback(async () => {
     if (!getToken()) return;
-
-    const fetchNotifications = async () => {
-      try {
-        // Fetch all chronological notifications
-        setNotifications((await customerApiClient.get("/api/v1/notifications")).data);
-
-        // Fetch unread count badge
-        setUnreadCount((await customerApiClient.get("/api/v1/notifications/unread-count")).data.unreadCount);
-      } catch (error) {
-        console.error("Failed to fetch notifications:", error);
-      }
-    };
-
-    // Defer non-critical network work so the UI renders first
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      (window as Window & typeof globalThis).requestIdleCallback(() => fetchNotifications(), { timeout: 3000 });
-    } else {
-      setTimeout(fetchNotifications, 1500);
-    }
+    const latest: AppNotification[] = (await customerApiClient.get("/api/v1/notifications")).data;
+    const unread: number = (await customerApiClient.get("/api/v1/notifications/unread-count")).data.unreadCount;
+    setNotifications(latest);
+    setUnreadCount(unread);
   }, []);
 
-  // --- Real-Time SSE Subscription (deferred, only for authenticated users) ---
+  // After the page itself, so this doesn't slow it down
   useEffect(() => {
-    const token = getToken();
-    if (!token) return;
-
-    let eventSource: EventSource | null = null;
-    let mounted = true;
-
-    const connectSSE = () => {
-      if (!mounted) return;
-      eventSource = new EventSource(`${API_BASE_URL}/api/v1/notifications/stream?token=${token}&brand=CHOP_N_CHOP`);
-
-      eventSource.onmessage = (event) => {
-        try {
-          const newNotification: AppNotification = JSON.parse(event.data);
-          setNotifications((prev) => [newNotification, ...prev]);
-          setUnreadCount((prev) => prev + 1);
-        } catch (err) {
-          console.error("Error parsing real-time notification:", err);
-        }
-      };
-
-      eventSource.onerror = (err) => {
-        console.error("SSE Connection Error:", err);
-        eventSource?.close();
-      };
-    };
-
-    // Start SSE after a short delay so it doesn't contend with initial render
-    const timer = setTimeout(connectSSE, 2000);
-
-    return () => {
-      mounted = false;
-      clearTimeout(timer);
-      eventSource?.close();
-    };
-  }, []);
+    const timer = setTimeout(() => refresh().catch((error) => console.warn("Couldn't load the notifications", error)), 1500);
+    return () => clearTimeout(timer);
+  }, [refresh]);
+  useRefresh(refresh);
 
   // --- Actions ---
 

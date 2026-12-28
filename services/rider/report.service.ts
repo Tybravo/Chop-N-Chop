@@ -1,4 +1,4 @@
-import { riderApiClient } from "@/lib/axios";
+import { riderApiClient } from "@/lib/api/riderApiClient";
 import { IncidentType, RiderReport } from "@/types/rider";
 
 export const reportService = {

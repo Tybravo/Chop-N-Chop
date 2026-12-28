@@ -1,6 +1,14 @@
+import axios from "axios";
 import { customerApiClient } from "@/lib/api/customerApiClient";
+import { formatTime } from "@/lib/lagos-time";
 import { zoneService } from "@/services/customer/zone.service";
 import type { Orderable } from "@/store/useCartStore";
+
+/** The menu is the same for everybody. Without the sign-in it also loads when something is wrong with that. */
+const publicClient = axios.create({
+  baseURL: customerApiClient.defaults.baseURL,
+  headers: { Accept: "application/json", "X-App-Brand": "CHOP_N_CHOP" },
+});
 
 export const FALLBACK_IMAGE = "/hero-food-illustration.png";
 const UNKNOWN_VENDOR = "Chop n' Chop Kitchen";
@@ -90,20 +98,7 @@ interface DailyMenu {
 
 type Zone = { zoneId: string; hubId?: string } | null;
 
-/** Turns "13:30:00" into "1:30 PM". */
-export function formatTime(time: string): string {
-  const [hour, minute] = time.split(":").map(Number);
-  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
-}
-
 export const slotLabel = (slot: DropSlot) => `${formatTime(slot.startTime)} - ${formatTime(slot.endTime)}`;
-
-/** Times without a zone from the backend are in Lagos time, whatever the customer's device is set to. */
-export const lagosTime = (value: string) => new Date(`${value}+01:00`);
-
-/** The date in Lagos as YYYY-MM-DD, today or some days from now. */
-export const lagosToday = (daysAhead = 0) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(Date.now() + daysAhead * 86_400_000));
 
 /** The backend sends a shortened ID when it doesn't know the vendor's name. */
 export const vendorLabel = (name?: string | null) => (!name || name.startsWith("Vendor ID") ? UNKNOWN_VENDOR : name);
@@ -127,8 +122,8 @@ export function getLatestDrops(): Promise<Drop[]> {
 
 async function loadDrops(): Promise<Drop[]> {
   const [today, upcoming] = await Promise.all([
-    customerApiClient.get<Drop[]>("/api/v1/drops/today"),
-    customerApiClient.get<Drop[]>("/api/v1/drops/upcoming"),
+    publicClient.get<Drop[]>("/api/v1/drops/today"),
+    publicClient.get<Drop[]>("/api/v1/drops/upcoming"),
   ]);
   return [...today.data, ...upcoming.data]
     .map((drop) => ({ ...drop, slots: [...drop.slots].sort((a, b) => a.startTime.localeCompare(b.startTime)) }))
@@ -203,5 +198,5 @@ async function getHubMenu(zone: Zone, date: string): Promise<DailyMenu | null> {
   // Zones saved on the device before hubs were stored don't have one yet
   const hubId = zone.hubId ?? (await zoneService.getZoneById(zone.zoneId)).hubId;
   if (!hubId) return null;
-  return (await customerApiClient.get<DailyMenu>("/api/v1/catalog/today", { params: { hubId, date } })).data;
+  return (await publicClient.get<DailyMenu>("/api/v1/catalog/today", { params: { hubId, date } })).data;
 }

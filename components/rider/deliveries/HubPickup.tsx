@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { CheckCircle, Clock, Navigation } from "lucide-react";
 import { Notice } from "@/components/rider/common/Notice";
@@ -36,7 +37,7 @@ export function GoToHub({ batch, busy, act }: HubPickupProps) {
 export function CollectPackages({ batch, busy, act }: HubPickupProps) {
   const [count, setCount] = useState("");
   const loadManifest = useCallback(() => deliveryService.getManifest(batch.batchId), [batch.batchId]);
-  const { data: manifest, error, reload } = useLoad(loadManifest, 20000);
+  const { data: manifest, error, reload } = useLoad(loadManifest, LIVE_MS);
 
   const start = async (e: React.FormEvent) => {
     e.preventDefault();

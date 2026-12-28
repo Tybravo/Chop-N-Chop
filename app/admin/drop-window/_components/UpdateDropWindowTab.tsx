@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
 import { Modal } from "@/components/Modal";
@@ -7,30 +8,43 @@ import { Notice } from "@/components/rider/common/Notice";
 import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
 import { useAction } from "@/hooks/useAction";
 import { useLoad } from "@/hooks/useLoad";
+import { shortDay, shortMoment } from "@/lib/drop-times";
 import { dropWindowService } from "@/services/admin/dropWindow.service";
-import { formatTime, lagosToday } from "@/services/customer/menu.service";
+import { lagosToday } from "@/lib/lagos-time";
 import { DropWindowResponse } from "@/types/admin";
 import { DeliveryTimes } from "./DeliveryTimes";
-import { orderDays, orderPeriod, windowLabel, windowStatus } from "./drop-window-labels";
+import { windowLabel, windowStatus } from "./drop-window-labels";
 import { EditDropWindowModal } from "./EditDropWindowModal";
 import { WindowActions, type WindowAction } from "./WindowActions";
+
+/** "from Mon 7 Dec, 9:00 AM until Mon 7 Dec, 5:00 PM" */
+const orderPeriod = ({ ordersOpenAt, ordersCloseAt }: DropWindowResponse) => `from ${shortMoment(ordersOpenAt)} until ${shortMoment(ordersCloseAt)}`;
+
+/** What the buttons call it. */
+const STATUS_LABELS: Record<string, string> = { OPEN: "ACTIVE", SUSPENDED: "DEACTIVATED" };
 
 /** The next drops first, then the past ones from new to old. */
 function sortWindows(windows: DropWindowResponse[]): DropWindowResponse[] {
   const today = lagosToday();
-  const isPast = ({ activeDate }: DropWindowResponse) => activeDate < today;
+  const isPast = ({ deliveryDate }: DropWindowResponse) => deliveryDate < today;
   return [...windows].sort((a, b) => {
     if (isPast(a) !== isPast(b)) return isPast(a) ? 1 : -1;
-    const order = `${a.activeDate}${a.startTime}`.localeCompare(`${b.activeDate}${b.startTime}`);
+    const order = `${a.deliveryDate}${a.ordersCloseAt}`.localeCompare(`${b.deliveryDate}${b.ordersCloseAt}`);
     return isPast(a) ? -order : order;
   });
 }
 
-export default function UpdateDropWindowTab() {
-  const { data, error, isLoading, reload } = useLoad(dropWindowService.getDropWindows);
+interface UpdateDropWindowTabProps {
+  /** Shown when the admin comes from another tab, such as after creating a drop. */
+  message?: string;
+  onCreate: () => void;
+}
+
+export default function UpdateDropWindowTab({ message = "", onCreate }: UpdateDropWindowTabProps) {
+  const { data, error, isLoading, reload } = useLoad(dropWindowService.getDropWindows, LIVE_MS);
   const windows = useMemo(() => sortWindows(data ?? []), [data]);
   const { busy, error: actionError, setError: setActionError, run } = useAction();
-  const [done, setDone] = useState("");
+  const [done, setDone] = useState(message);
   const [open, setOpen] = useState<{ id: string; action: WindowAction } | null>(null);
   const openWindow = windows.find((w) => w.id === open?.id);
 
@@ -44,8 +58,8 @@ export default function UpdateDropWindowTab() {
   };
 
   const handleAction = (w: DropWindowResponse, action: WindowAction) => {
-    if (action === "suspend") return change(action, w.id, "Suspended. Customers can't order from it now.", () => dropWindowService.suspendWindow(w.id));
-    if (action === "reactivate") return change(action, w.id, "Customers can order again.", () => dropWindowService.reactivateWindow(w.id));
+    if (action === "deactivate") return change(action, w.id, "Deactivated. Customers can't order from it now. Paid orders are still delivered.", () => dropWindowService.deactivateWindow(w.id));
+    if (action === "activate") return change(action, w.id, "Activated. Customers can order from it now.", () => dropWindowService.activateWindow(w.id));
     setActionError("");
     setOpen({ id: w.id, action });
   };
@@ -71,7 +85,7 @@ export default function UpdateDropWindowTab() {
       <span
         className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold border ${palette}`}
       >
-        {s}
+        {STATUS_LABELS[s] ?? s}
       </span>
     );
   };
@@ -100,7 +114,7 @@ export default function UpdateDropWindowTab() {
           </div>
           <div>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">{windows.length}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Total Windows</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">All drops</p>
           </div>
         </div>
         <div className="bg-white dark:bg-[#26292C] rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 p-4 flex items-center gap-3">
@@ -111,7 +125,7 @@ export default function UpdateDropWindowTab() {
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
               {windows.filter((w) => windowStatus(w) === "OPEN").length}
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Active Windows</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Active drops</p>
           </div>
         </div>
       </div>
@@ -121,10 +135,11 @@ export default function UpdateDropWindowTab() {
           <div className="w-16 h-16 bg-orange-50 dark:bg-orange-900/20 rounded-full flex items-center justify-center mb-4">
             <Clock3 className="w-8 h-8 text-[#FC6B31]" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">No drop windows found</h3>
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">No drops yet</h3>
           <p className="text-gray-500 dark:text-gray-400 max-w-sm">
-            Configure a drop window from the &quot;Add Drop Off&quot; tab and it will appear here for updates.
+            Create the first one. Vendors can then add their meals to it.
           </p>
+          <PrimaryButton className="mt-5" onClick={onCreate}>Create a drop</PrimaryButton>
         </div>
       ) : (
         <>
@@ -135,10 +150,9 @@ export default function UpdateDropWindowTab() {
                 <thead className="text-gray-500 dark:text-gray-300 bg-gray-50 dark:bg-black/50 border-b border-gray-100 dark:border-gray-800">
                   <tr>
                     <th className="px-4 py-4 font-medium w-14">#</th>
-                    <th className="px-4 py-4 font-medium">Window</th>
-                    <th className="px-4 py-4 font-medium">Date</th>
-                    <th className="px-4 py-4 font-medium">Time From</th>
-                    <th className="px-4 py-4 font-medium">Time To</th>
+                    <th className="px-4 py-4 font-medium">Meals</th>
+                    <th className="px-4 py-4 font-medium">Delivery day</th>
+                    <th className="px-4 py-4 font-medium">Orders</th>
                     <th className="px-4 py-4 font-medium text-center">Status</th>
                     <th className="px-4 py-4 font-medium text-right">Manage</th>
                   </tr>
@@ -152,17 +166,16 @@ export default function UpdateDropWindowTab() {
                           <div className="w-10 h-10 rounded-lg bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center border border-gray-100 dark:border-gray-800">
                             <Clock3 className="w-5 h-5 text-[#FC6B31]" />
                           </div>
-                          <span className="font-semibold text-gray-900 dark:text-white">
+                          <span className="font-semibold text-gray-900 dark:text-white whitespace-normal">
                             {windowLabel(w)}
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-4 text-gray-500 dark:text-gray-400">
-                        {w.activeDate || "N/A"}
-                        {orderDays(w) && <span className="block text-xs">{orderDays(w)}</span>}
+                      <td className="px-4 py-4 text-gray-700 dark:text-gray-300">{shortDay(w.deliveryDate)}</td>
+                      <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
+                        <span className="block">Open {shortMoment(w.ordersOpenAt)}</span>
+                        <span className="block">Close {shortMoment(w.ordersCloseAt)}</span>
                       </td>
-                      <td className="px-4 py-4 text-gray-700 dark:text-gray-300">{formatTime(w.startTime)}</td>
-                      <td className="px-4 py-4 text-gray-700 dark:text-gray-300">{formatTime(w.endTime)}</td>
                       <td className="px-4 py-4 text-center">{statusBadge(windowStatus(w))}</td>
                       <td className="px-4 py-4 text-right">
                         {actionsOf(w)}
@@ -190,14 +203,13 @@ export default function UpdateDropWindowTab() {
                       <span className="text-gray-400 text-sm mr-1">#{idx + 1}</span>
                       {windowLabel(w)}
                     </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">{w.activeDate || "N/A"}</p>
-                    {orderDays(w) && <p className="text-xs text-gray-500 dark:text-gray-400">{orderDays(w)}</p>}
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{shortDay(w.deliveryDate)}</p>
                   </div>
                   {statusBadge(windowStatus(w))}
                 </div>
 
                 <p className="text-sm text-gray-600 dark:text-gray-300">
-                  {formatTime(w.startTime)} – {formatTime(w.endTime)}
+                  Orders {orderPeriod(w)}
                 </p>
 
                 <div className="mt-3">{actionsOf(w)}</div>
@@ -210,7 +222,7 @@ export default function UpdateDropWindowTab() {
       {openWindow && open?.action === "view" && (
         <Modal isOpen onClose={() => setOpen(null)} title={windowLabel(openWindow)}>
           <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
-            {orderPeriod(openWindow)}
+            For {shortDay(openWindow.deliveryDate)}. Orders {orderPeriod(openWindow)}.
           </p>
           <div className="space-y-6">{openWindow.dropMenus.map((menu) => <DeliveryTimes key={menu.id} menu={menu} />)}</div>
         </Modal>
@@ -221,19 +233,19 @@ export default function UpdateDropWindowTab() {
           onClose={() => setOpen(null)}
           onSaved={() => {
             setOpen(null);
-            setDone(windowStatus(openWindow) === "OPEN" ? "Drop window saved." : "Drop window saved. Reactivate it to take orders.");
+            setDone(windowStatus(openWindow) === "OPEN" ? "Drop saved." : "Drop saved. Activate it to take orders.");
             void reload();
           }}
         />
       )}
       {openWindow && open?.action === "delete" && (
-        <Modal isOpen onClose={() => setOpen(null)} title="Delete this drop window?">
+        <Modal isOpen onClose={() => setOpen(null)} title="Delete this drop?">
           <p className="mb-5 text-sm text-gray-600 dark:text-gray-300">
-            {windowLabel(openWindow)} on {openWindow.activeDate}, with its meals and delivery times. You can&apos;t undo this.
+            {windowLabel(openWindow)} on {shortDay(openWindow.deliveryDate)}, with its meals and delivery times. You can&apos;t undo this.
           </p>
           <div className="flex gap-3">
             <PrimaryButton variant="outline" className="flex-1" onClick={() => setOpen(null)}>Keep it</PrimaryButton>
-            <PrimaryButton className="flex-1" isBusy={!!busy} onClick={() => change("delete", openWindow.id, "Drop window deleted.", () => dropWindowService.deleteWindow(openWindow.id))}>Delete</PrimaryButton>
+            <PrimaryButton className="flex-1" isBusy={!!busy} onClick={() => change("delete", openWindow.id, "Drop deleted.", () => dropWindowService.deleteWindow(openWindow.id))}>Delete</PrimaryButton>
           </div>
         </Modal>
       )}

@@ -70,8 +70,8 @@ function VerificationForm({ rider }: { rider: RiderProfile }) {
       </section>
       <section className="admin-card p-6 space-y-5">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Documents</h2>
-        <FileField label="Identity document" hint="NIN slip, voter's card, passport or driver's licence" url={form.identityDocumentUrl} onUploaded={set("identityDocumentUrl")} />
-        <FileField label="Proof of address" hint="Utility bill or bank statement from the last 3 months" url={form.addressProofUrl} onUploaded={set("addressProofUrl")} />
+        <FileField label="Identity document" hint="NIN slip, voter's card, passport or driver's licence" url={form.identityDocumentUrl} upload={profileService.uploadDocument} onUploaded={set("identityDocumentUrl")} />
+        <FileField label="Proof of address" hint="Utility bill or bank statement from the last 3 months" url={form.addressProofUrl} upload={profileService.uploadDocument} onUploaded={set("addressProofUrl")} />
       </section>
       <Notice text={error} onClose={() => setError("")} />
       <PrimaryButton type="submit" className="w-full" isBusy={!!busy}>Send for review</PrimaryButton>

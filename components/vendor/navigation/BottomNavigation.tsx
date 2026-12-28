@@ -2,7 +2,7 @@
 
 import { usePathname, useParams } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, ListOrdered, UtensilsCrossed, CreditCard, UserCircle } from "lucide-react";
+import { CalendarClock, LayoutDashboard, ChefHat, UtensilsCrossed, CreditCard, UserCircle } from "lucide-react";
 
 export function BottomNavigation() {
   const pathname = usePathname();
@@ -11,7 +11,8 @@ export function BottomNavigation() {
 
   const NAV_ITEMS = [
     { name: "Dashboard", href: `/vendor/${email}/dashboard`, icon: LayoutDashboard },
-    { name: "Orders", href: `/vendor/${email}/orders`, icon: ListOrdered },
+    { name: "Drops", href: `/vendor/${email}/drops`, icon: CalendarClock },
+    { name: "Cook", href: `/vendor/${email}/manifest`, icon: ChefHat },
     { name: "Meals", href: `/vendor/${email}/meals`, icon: UtensilsCrossed },
     { name: "Payout", href: `/vendor/${email}/payout`, icon: CreditCard },
     { name: "Profile", href: `/vendor/${email}/profile`, icon: UserCircle },

@@ -32,7 +32,7 @@ export default function RiderLoginPage() {
   };
 
   return (
-    <AuthCard title="Login as a Rider" description="Sign in to see your batches and deliveries" back={{ href: "/", label: "Back to Home" }}>
+    <AuthCard title="Login as a Rider" description="Sign in to see your batches and deliveries" back={{ href: "/rider", label: "Back to Home" }}>
       <form onSubmit={handleLogin} className="space-y-6">
         <Notice text={error} onClose={() => setError("")} />
         <TextField label="Email Address" icon={Mail} type="email" autoComplete="email" placeholder="rider@example.com" value={email} onChange={setEmail} required />

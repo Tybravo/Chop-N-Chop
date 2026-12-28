@@ -467,3 +467,13 @@ animation: cnc-rise-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 @utility animate-smoke-cloud {
   animation: smokeCloud 5.5s ease-in-out infinite;
 }
+
+/* Installed apps behave like other apps on the phone: pinching and double-tapping never zoom the page.
+   In the base layer, so that maps and drag areas can still handle the fingers themselves. */
+@layer base {
+  @media (display-mode: standalone) {
+    * {
+      touch-action: pan-x pan-y;
+    }
+  }
+}

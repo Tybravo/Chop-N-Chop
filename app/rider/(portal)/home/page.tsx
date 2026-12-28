@@ -1,7 +1,9 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import Link from "next/link";
 import { ArrowRight, Package } from "lucide-react";
+import { InstallAppBanner } from "@/components/install/InstallAppBanner";
 import { BatchSummary } from "@/components/rider/batches/BatchSummary";
 import { Notice } from "@/components/rider/common/Notice";
 import { EmptyState, PageTitle } from "@/components/rider/common/PageTitle";
@@ -10,14 +12,14 @@ import { NextStep } from "@/components/rider/home/NextStep";
 import { useRiderAuth } from "@/context/RiderAuthContext";
 import { useLoad } from "@/hooks/useLoad";
 import { BATCH_STATUS, naira } from "@/lib/rider-labels";
-import { lagosToday } from "@/services/customer/menu.service";
+import { lagosToday } from "@/lib/lagos-time";
 import { deliveryService } from "@/services/rider/delivery.service";
 import { earningsService } from "@/services/rider/earnings.service";
 
 export default function RiderHomePage() {
   const { rider } = useRiderAuth();
-  const batches = useLoad(deliveryService.getMyBatches, 30000);
-  const earnings = useLoad(earningsService.getEarnings, 60000);
+  const batches = useLoad(deliveryService.getMyBatches, LIVE_MS);
+  const earnings = useLoad(earningsService.getEarnings, LIVE_MS);
   if (!rider) return null;
 
   const history = earnings.data?.recentHistory ?? [];
@@ -32,6 +34,7 @@ export default function RiderHomePage() {
   return (
     <div className="space-y-6">
       <PageTitle title={`Hello, ${rider.firstName}`} />
+      <InstallAppBanner />
       <NextStep rider={rider} />
       <Notice text={batches.error || earnings.error} />
 

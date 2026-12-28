@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { CheckCircle, Clock, Package } from "lucide-react";
 import { PackModal } from "@/components/hub/packing/PackModal";
@@ -67,7 +68,7 @@ export function PackingList({ hubId, dropId }: { hubId: string; dropId: string }
     const [orders, expected] = await Promise.all([hubService.getOrders(hubId, dropId), hubService.getExpected(hubId, dropId)]);
     return { orders, vendors: new Map(expected.vendors.map((vendor) => [vendor.vendorId, vendor])) };
   }, [hubId, dropId]);
-  const { data, error, reload } = useLoad(load, 20000);
+  const { data, error, reload } = useLoad(load, LIVE_MS);
   const [packing, setPacking] = useState<PackingOrder | null>(null);
   const [message, setMessage] = useState("");
 

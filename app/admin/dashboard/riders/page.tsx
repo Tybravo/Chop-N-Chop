@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import { Bike } from "lucide-react";
 import { BatchesTab } from "@/components/admin/riders/BatchesTab";
@@ -14,7 +15,7 @@ import { riderService } from "@/services/admin/rider.service";
 const TABS = ["Riders", "Batches", "Live map", "Problems"] as const;
 
 export default function RidersPage() {
-  const { data: riders, error, reload } = useLoad(riderService.getRiders, 60000);
+  const { data: riders, error, reload } = useLoad(riderService.getRiders, LIVE_MS);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Riders");
 
   if (!riders) return <LoadState error={error} onRetry={reload} />;

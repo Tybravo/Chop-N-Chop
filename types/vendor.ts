@@ -11,21 +11,19 @@ export interface VendorProfile {
   businessCategory?: string;
   businessDescription?: string;
   logoUrl?: string;
-  vendorStatus: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
-  kycStatus: "NOT_SUBMITTED" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
-  kycCompleted: boolean;
-  isStoreOnline: boolean;
-  joinedAt: string;
+  /** Both are missing until the backend has answered. */
+  vendorStatus?: VendorStatus;
+  kycStatus?: KycStatus;
+  kycCompleted?: boolean;
 }
 
-export type VendorStatus = VendorProfile["vendorStatus"];
-export type KycStatus = VendorProfile["kycStatus"];
+export type VendorStatus = "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+export type KycStatus = "NOT_SUBMITTED" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
 
 export interface VendorStatusData {
-  vendorStatus: VendorProfile["vendorStatus"];
-  kycStatus: VendorProfile["kycStatus"];
+  vendorStatus: VendorStatus;
+  kycStatus: KycStatus;
   kycCompleted: boolean;
-  isStoreOnline: boolean;
 }
 
 export interface PendingVendorApplication {
@@ -38,27 +36,6 @@ export interface PendingVendorApplication {
   brand?: string;
   status: "PENDING" | "APPROVED" | "SUSPENDED" | "REJECTED" | "UNVERIFIED";
   kycStatus?: "NOT_SUBMITTED" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
-}
-
-export interface MealComponent {
-  id: string;
-  ingredient: string;
-  quantity: number;
-  unit: string;
-}
-
-export interface Meal {
-  id: string;
-  vendorId: string;
-  name: string;
-  sku: string;
-  price: number;
-  description: string;
-  components: MealComponent[];
-  preparationTime: number; // in minutes
-  category: string;
-  imageUrl?: string;
-  isAvailable: boolean;
 }
 
 // ==========================================
@@ -114,28 +91,6 @@ export interface VendorDish {
   tags: string[];
 }
 
-/** Vendor loan / order — unused legacy section */
-export type OrderStatus = "PENDING" | "ACCEPTED" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "RETURNED";
-
-export interface OrderItem {
-  id: string;
-  mealId: string;
-  mealName: string;
-  quantity: number;
-  price: number;
-}
-
-export interface VendorOrder {
-  id: string;
-  vendorId: string;
-  customerName: string;
-  items: OrderItem[];
-  totalAmount: number;
-  deliverySlot: string;
-  status: OrderStatus;
-  createdAt: string;
-}
-
 /** Balances returned by GET /api/v1/wallet/me. */
 export interface VendorWallet {
   availableBalance: number;
@@ -159,24 +114,6 @@ export interface PayoutRecord {
   status: "COMPLETED" | "PENDING" | "FAILED";
   date: string;
   reference: string;
-}
-
-export interface KycRecord {
-  id: string;
-  vendorId: string;
-  documentType: string;
-  documentUrl: string;
-  status: "VERIFIED" | "PENDING" | "REJECTED";
-  submittedAt: string;
-}
-
-export interface SupportTicket {
-  id: string;
-  vendorId: string;
-  subject: string;
-  message: string;
-  status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
-  createdAt: string;
 }
 
 // ==========================================

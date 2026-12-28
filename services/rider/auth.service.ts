@@ -1,4 +1,4 @@
-import { riderApiClient } from "@/lib/axios";
+import { riderApiClient } from "@/lib/api/riderApiClient";
 import { formatApiError } from "@/lib/format-error";
 import { VehicleType } from "@/types/rider";
 

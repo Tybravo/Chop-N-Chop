@@ -39,7 +39,7 @@ vendorApiClient.interceptors.response.use(
     if (error.response?.status === 401 || error.response?.status === 403) {
       if (typeof window !== "undefined") {
         localStorage.removeItem("vendor_access_token");
-        window.location.href = "/";
+        window.location.href = "/vendor/login";
       }
     }
     return Promise.reject(error);
@@ -93,8 +93,8 @@ export const authService = {
           // The backend's vendor profile id, not the account user id.
           id: data?.vendorId || userId,
           email: account?.email || payload.email,
-          businessName: onboarding?.businessName || "Vendor Business",
-          ownerName: onboarding?.ownerName || "Vendor Owner",
+          businessName: onboarding?.businessName || "",
+          ownerName: onboarding?.ownerName || "",
           // Immutable account identity phone.
           phone: account?.phone || "",
           // Editable vendor contact phone.
@@ -103,11 +103,8 @@ export const authService = {
           businessCategory: onboarding?.businessCategory || "",
           businessDescription: onboarding?.businessDescription || "",
           logoUrl: onboarding?.profilePictureUrl || response.data?.data?.profilePictureUrl || response.data?.profilePictureUrl,
-          vendorStatus: store?.status || "PENDING",
-          kycStatus: "NOT_SUBMITTED",
+          vendorStatus: store?.status,
           kycCompleted: kyc?.kycCompleted ?? false,
-          isStoreOnline: store?.storeOnline ?? false,
-          joinedAt: account?.createdAt || new Date().toISOString(),
         };
       } catch (profileError) {
         // Fallback to login response data if profile fetch fails
@@ -115,18 +112,13 @@ export const authService = {
         userData = {
           id: userId,
           email: payload.email,
-          businessName: response.data?.data?.businessName || response.data?.businessName || "Vendor Business",
-          ownerName: response.data?.data?.ownerName || response.data?.ownerName || "Vendor Owner",
+          businessName: response.data?.data?.businessName || response.data?.businessName || "",
+          ownerName: response.data?.data?.ownerName || response.data?.ownerName || "",
           phone: response.data?.data?.phone || response.data?.data?.contactPhone || "",
           businessAddress: "",
           businessCategory: "",
           businessDescription: "",
           logoUrl: response.data?.data?.profilePictureUrl || response.data?.data?.logoUrl || response.data?.profilePictureUrl,
-          vendorStatus: "PENDING",
-          kycStatus: "NOT_SUBMITTED",
-          kycCompleted: false,
-          isStoreOnline: false,
-          joinedAt: new Date().toISOString(),
         };
       }
 

@@ -1,5 +1,4 @@
-import { Meal, CreateDishPayload, VendorDish, VendorDishPage } from "@/types/vendor";
-import { mockMeals } from "@/lib/mock/vendor.mock";
+import { CreateDishPayload, VendorDish, VendorDishPage } from "@/types/vendor";
 import { vendorApiClient } from "@/services/vendor/auth.service";
 import { formatApiError } from "@/lib/format-error";
 import { getCustomerOrderingWindow, getPrepLeadTimeHours } from "@/lib/vendor-meal-windows";
@@ -18,50 +17,16 @@ const toDishRequest = (payload: CreateDishPayload) => {
 };
 
 export const mealService = {
-  getMeals: async (): Promise<Meal[]> => {
-    return new Promise((resolve) => {
-      setTimeout(() => resolve(mockMeals), 500);
-    });
-  },
-
-  addMeal: async (meal: Omit<Meal, "id" | "vendorId">): Promise<Meal> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const newMeal: Meal = {
-          ...meal,
-          id: `meal_${Date.now()}`,
-          vendorId: "vendor_1",
-        };
-        resolve(newMeal);
-      }, 500);
-    });
-  },
-
-  updateMeal: async (id: string, updates: Partial<Meal>): Promise<Meal> => {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const meal = mockMeals.find(m => m.id === id);
-        if (meal) {
-          resolve({ ...meal, ...updates });
-        } else {
-          reject(new Error("Meal not found"));
-        }
-      }, 500);
-    });
-  },
-
-  deleteMeal: async (_id: string): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setTimeout(() => resolve(true), 500);
-    });
-  },
-
   // ==========================================
   // Real backend integration — Vendor Catalog
   // The vendorApiClient interceptor injects the Bearer token (from
   // localStorage "vendor_access_token"), so only an authenticated vendor
   // can create a dish / upload its image.
   // ==========================================
+
+  /** The categories that admins manage, in their order. */
+  getCategories: async (): Promise<string[]> =>
+    (await vendorApiClient.get<{ name: string }[]>("/api/v1/catalog/categories")).data.map(({ name }) => name),
 
   /** POST /api/v1/vendor/catalog/dishes — Create a new Dish (MVP). */
   createDish: async (payload: CreateDishPayload): Promise<VendorDish> => {

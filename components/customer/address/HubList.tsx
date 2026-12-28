@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { MapPin } from "lucide-react";
 import { LoadState } from "@/components/rider/common/LoadState";
 import { useLoad } from "@/hooks/useLoad";
@@ -21,7 +22,7 @@ async function loadHubs(): Promise<Hub[]> {
 
 /** The hubs that orders go out from. */
 export function HubList() {
-  const { data: hubs, error, reload } = useLoad(loadHubs);
+  const { data: hubs, error, reload } = useLoad(loadHubs, LIVE_MS);
   if (!hubs) return <LoadState error={error} onRetry={reload} />;
   if (hubs.length === 0) return <p className="text-[13px] text-gray-500 dark:text-gray-400">There are no active hubs right now.</p>;
   return (

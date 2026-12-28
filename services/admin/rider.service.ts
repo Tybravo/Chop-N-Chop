@@ -1,4 +1,4 @@
-import { adminApiClient } from "@/lib/axios";
+import { adminApiClient } from "@/lib/api/adminApiClient";
 import { BatchApplication, BatchDetails, Incident, IncidentStatus, RiderOnTheRoad, RiderProfile } from "@/types/rider";
 
 const DELIVERY = "/api/v1/admin/delivery";

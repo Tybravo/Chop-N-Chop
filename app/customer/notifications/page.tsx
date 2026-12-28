@@ -57,10 +57,7 @@ export default function NotificationsPage() {
     
     // Simple routing logic based on category (can be expanded based on your actual routes)
     const category = notification.category?.toLowerCase() || "system";
-    if (category.includes("delivery") || category.includes("order")) {
-      router.push("/customer/drops");
-    } else if (category.includes("payment")) {
-      // Wallet is pending, so send payment notices to the order ledger for now
+    if (["deliver", "order", "payment"].some((word) => category.includes(word))) {
       router.push("/customer/drops");
     }
   };
@@ -87,7 +84,7 @@ export default function NotificationsPage() {
     if (activeTab === "all") return true;
     const cat = notification.category?.toLowerCase() || "";
     if (activeTab === "orders") return cat.includes("order");
-    if (activeTab === "deliveries") return cat.includes("delivery");
+    if (activeTab === "deliveries") return cat.includes("deliver");
     if (activeTab === "payments") return cat.includes("payment");
     return cat.includes("system"); // fallback for system tab
   });
@@ -247,7 +244,7 @@ export default function NotificationsPage() {
 
 function getIconConfig(categoryStr: string, title: string) {
   const category = categoryStr?.toLowerCase() || "";
-  if (category.includes("delivery")) {
+  if (category.includes("deliver")) {
     return { Icon: Truck, bg: "bg-blue-100 dark:bg-blue-900/40", text: "text-blue-600 dark:text-blue-400" };
   }
   if (category.includes("order")) {

@@ -147,7 +147,7 @@ function ResetPinContent() {
 
       // Auto login user into context
       const userData: AdminUser = {
-        id: res.user_id || "admin-1",
+        id: res.user_id,
         email: email,
         role: (res.role as AdminRole) || "ADMIN",
         status: "ACTIVE" as const,

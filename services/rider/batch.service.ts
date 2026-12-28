@@ -1,4 +1,4 @@
-import { riderApiClient } from "@/lib/axios";
+import { riderApiClient } from "@/lib/api/riderApiClient";
 import { BatchApplication, RiderBatch } from "@/types/rider";
 
 export const batchService = {

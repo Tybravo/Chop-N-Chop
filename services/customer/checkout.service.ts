@@ -2,7 +2,7 @@ import axios from "axios";
 import type { Coordinates } from "@/lib/map-location";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import { toInternationalPhone } from "@/lib/phone";
-import { lagosTime, lagosToday } from "@/services/customer/menu.service";
+import { lagosTime, lagosToday } from "@/lib/lagos-time";
 import type { CartItem } from "@/store/useCartStore";
 
 /** The cart as the backend knows it. Its prices are the ones the customer pays. */

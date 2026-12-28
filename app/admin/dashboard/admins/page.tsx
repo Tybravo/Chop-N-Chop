@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { staffService } from "@/services/admin/staff.service";
 import { AdminUser, InviteAdminPayload } from "@/types/admin";
@@ -215,6 +216,7 @@ export default function AdminsPage() {
       fetchAdmins();
     }
   }, [user, router, fetchAdmins]);
+  useRefresh(() => { if (user?.role === "SUPER_ADMIN") return fetchAdmins(); });
 
   if (loading && admins.length === 0) {
     return (

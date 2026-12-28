@@ -1,125 +1,86 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { kycService } from "@/services/vendor/kyc.service";
-import { KycRecord } from "@/types/vendor";
-import { Upload, FileText, CheckCircle, XCircle, Clock, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Clock, ShieldCheck } from "lucide-react";
+import { FileField } from "@/components/rider/common/FileField";
+import { CodeField, SelectField, TextField } from "@/components/rider/common/FormField";
+import { LoadState } from "@/components/rider/common/LoadState";
+import { Notice } from "@/components/rider/common/Notice";
+import { EmptyState, PageTitle } from "@/components/rider/common/PageTitle";
+import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
+import { useVendorAuth } from "@/context/VendorAuthContext";
+import { useAction } from "@/hooks/useAction";
+import { useLoad } from "@/hooks/useLoad";
+import { kycService, type Bank, type VerificationDetails } from "@/services/vendor/kyc.service";
 
-export default function UpdateKycPage() {
-  const [records, setRecords] = useState<KycRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [selectedDocType, setSelectedDocType] = useState("Business License");
+const ACCOUNT_DIGITS = 10;
 
-  useEffect(() => {
-    fetchRecords();
-  }, []);
+export default function VendorVerificationPage() {
+  const { user } = useVendorAuth();
+  if (!user?.vendorStatus || !user.kycStatus) return <LoadState error="" onRetry={() => {}} />;
+  if (user.kycStatus === "APPROVED") {
+    return <EmptyState icon={ShieldCheck} title="Your business is verified" text="There is nothing left to do here." />;
+  }
+  if (user.kycStatus === "PENDING_REVIEW") {
+    return <EmptyState icon={Clock} title="We're reviewing your documents" text="We'll email you as soon as it's done." />;
+  }
+  if (user.vendorStatus !== "APPROVED") {
+    return <EmptyState icon={Clock} title="Not yet" text="You can send your documents once your vendor application is approved." />;
+  }
+  return <Verification isRejected={user.kycStatus === "REJECTED"} />;
+}
 
-  const fetchRecords = async () => {
-    setLoading(true);
-    try {
-      const data = await kycService.getKycRecords();
-      setRecords(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+function Verification({ isRejected }: { isRejected: boolean }) {
+  const { data, error, reload } = useLoad(kycService.getForm);
+  if (!data) return <LoadState error={error} onRetry={reload} />;
+  return <VerificationForm details={data.details} banks={data.banks} isRejected={isRejected} />;
+}
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+function VerificationForm({ details: { kyc, banking }, banks, isRejected }: { details: VerificationDetails; banks: Bank[]; isRejected: boolean }) {
+  const { updateUser } = useVendorAuth();
+  const { busy, error, setError, run } = useAction();
+  const [form, setForm] = useState({
+    cacRegistrationNumber: kyc?.cacRegistrationNumber ?? "",
+    identityDocumentUrl: kyc?.identityDocumentUrl ?? "",
+    addressProofUrl: kyc?.addressProofUrl ?? "",
+    bankCode: banking?.bankCode ?? "",
+    accountNumber: banking?.accountNumber ?? "",
+  });
+  const set = (field: keyof typeof form) => (value: string) => setForm((prev) => ({ ...prev, [field]: value }));
 
-    setUploading(true);
-    try {
-      const newRecord = await kycService.uploadDocument(selectedDocType, file);
-      setRecords([newRecord, ...records]);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch(status) {
-      case "VERIFIED": return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case "REJECTED": return <XCircle className="w-5 h-5 text-red-500" />;
-      default: return <Clock className="w-5 h-5 text-yellow-500" />;
-    }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const bankName = banks.find((bank) => bank.code === form.bankCode)?.name;
+    if (!bankName) return setError("Please choose your bank.");
+    if (form.accountNumber.length !== ACCOUNT_DIGITS) return setError(`The account number has ${ACCOUNT_DIGITS} digits.`);
+    if (!form.identityDocumentUrl || !form.addressProofUrl) return setError("Please upload both documents.");
+    const isSent = await run("submit", async () => {
+      const accountName = await kycService.findAccountName(form.accountNumber, form.bankCode);
+      await kycService.submit({ ...form, bankName, accountName });
+    });
+    if (isSent) updateUser({ kycStatus: "PENDING_REVIEW" });
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-white">KYC Verification</h1>
-      
-      <div className="admin-card p-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Upload Documents</h3>
-        <p className="text-sm text-gray-500 mb-6">Upload required documents to verify your business identity and receive payouts.</p>
-        
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Document Type</label>
-            <select 
-              value={selectedDocType} 
-              onChange={(e) => setSelectedDocType(e.target.value)}
-              className="block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-[#FC6B31] focus:border-[#FC6B31] bg-white dark:bg-gray-900 text-sm"
-            >
-              <option value="Business License">Business License (CAC)</option>
-              <option value="Government ID">Government Issued ID</option>
-              <option value="Utility Bill">Utility Bill (Proof of Address)</option>
-            </select>
-          </div>
-
-          <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-lg">
-            <div className="space-y-1 text-center">
-              {uploading ? (
-                <Loader2 className="mx-auto h-12 w-12 text-[#FC6B31] animate-spin" />
-              ) : (
-                <Upload className="mx-auto h-12 w-12 text-gray-400" />
-              )}
-              <div className="flex text-sm text-gray-600 dark:text-gray-400 justify-center">
-                <label className="relative cursor-pointer bg-transparent rounded-md font-medium text-[#FC6B31] hover:text-[#e35014]">
-                  <span>Upload a file</span>
-                  <input type="file" className="sr-only" onChange={handleFileUpload} accept=".pdf,.jpg,.png" disabled={uploading} />
-                </label>
-              </div>
-              <p className="text-xs text-gray-500">PDF, JPG, PNG up to 10MB</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="admin-card p-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Submission History</h3>
-        
-        {loading ? (
-          <div className="flex justify-center p-4"><Loader2 className="w-6 h-6 animate-spin text-[#FC6B31]" /></div>
-        ) : records.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-4">No documents uploaded yet.</p>
-        ) : (
-          <div className="space-y-4">
-            {records.map(record => (
-              <div key={record.id} className="flex items-center justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-gray-100 dark:bg-gray-800 rounded-lg">
-                    <FileText className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white text-sm">{record.documentType}</p>
-                    <p className="text-xs text-gray-500">{new Date(record.submittedAt).toLocaleDateString()}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300 hidden sm:inline">{record.status}</span>
-                  {getStatusIcon(record.status)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <form onSubmit={submit} className="max-w-2xl mx-auto space-y-6">
+      <PageTitle title="Verify your business" />
+      {isRejected && <Notice text="We couldn't accept what you sent. Please check it, change what is wrong and send it again." />}
+      <section className="admin-card p-6 space-y-5">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Your business</h2>
+        <TextField label="CAC registration number" value={form.cacRegistrationNumber} onChange={set("cacRegistrationNumber")} required />
+        <FileField label="Identity document" hint="NIN slip, voter's card, passport or driver's licence" url={form.identityDocumentUrl} upload={kycService.uploadDocument} onUploaded={set("identityDocumentUrl")} />
+        <FileField label="Proof of address" hint="Utility bill or bank statement from the last 3 months" url={form.addressProofUrl} upload={kycService.uploadDocument} onUploaded={set("addressProofUrl")} />
+      </section>
+      <section className="admin-card p-6 space-y-5">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Bank account for your payouts</h2>
+        <SelectField label="Bank" value={form.bankCode} onChange={set("bankCode")} required>
+          <option value="">Choose your bank...</option>
+          {banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}
+        </SelectField>
+        <CodeField label="Account number" length={ACCOUNT_DIGITS} autoComplete="off" value={form.accountNumber} onChange={set("accountNumber")} required />
+      </section>
+      <Notice text={error} onClose={() => setError("")} />
+      <PrimaryButton type="submit" className="w-full" isBusy={!!busy}>Send for review</PrimaryButton>
+    </form>
   );
 }

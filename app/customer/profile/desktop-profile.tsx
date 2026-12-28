@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useState, useEffect } from "react";
 import { SafeAvatar } from "@/components/SafeAvatar";
 import Link from "next/link";
@@ -10,7 +11,6 @@ import { PinDialog } from "@/components/customer/auth/PinDialog";
 import { authService } from "@/services/customer/auth.service";
 import {
   MapPin,
-  Wallet,
   FileText,
   Car,
   Ticket,
@@ -22,11 +22,7 @@ import {
   Edit3,
   Moon,
   Sun,
-  Bell,
-  ShieldAlert,
-  Smartphone,
   KeyRound,
-  Mail,
   ChevronRight,
   Plus,
   Trash2,
@@ -72,10 +68,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   const [vehicleStatusMessage, setVehicleStatusMessage] = useState("");
 
   // Settings (match mobile)
-  const [smsAlerts, setSmsAlerts] = useState(true);
-  const [emailDigests, setEmailDigests] = useState(true);
-  const [pushNotifications, setPushNotifications] = useState(false);
-  const [biometrics, setBiometrics] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 
   const [pastOrders, setPastOrders] = useState<CustomerOrder[]>([]);
@@ -160,6 +152,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   useEffect(() => {
     fetchOrders();
   }, []);
+  useRefresh(async () => setPastOrders((await orderService.getOrders()).orders));
 
   const handleAddVehicle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -312,7 +305,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
               }
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Manage your orders, wallet, hubs, vehicles, and account settings.
+              Manage your orders, hubs, vehicles, and account settings.
             </p>
             {!profile && !isLoading && (
               <button
@@ -346,7 +339,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
             ? [{ id: "settings", label: "App Settings & Preferences", icon: Settings }]
             : [
                 { id: "orders", label: "Order History", icon: FileText },
-                { id: "wallet", label: "Wallet & Transactions", icon: Wallet },
                 { id: "promos", label: "Promos & Rewards", icon: Ticket },
                 { id: "locations", label: "Addresses & Hubs", icon: MapPin },
                 { id: "vehicles", label: "Drive-Thru Vehicles", icon: Car },
@@ -378,7 +370,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
           {isGuest && activeTab !== "settings" ? (
             <div className="bg-white dark:bg-zinc-900 p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm text-center space-y-3">
               <h3 className="text-[16px] font-extrabold text-gray-900 dark:text-white">Log in to access this</h3>
-              <p className="text-[13px] text-gray-500">Wallet, Drops & Order History, Promos & Rewards, Saved Hubs, Vehicles, and Favorites are available after you sign in.</p>
+              <p className="text-[13px] text-gray-500">Order History, Promos & Rewards, Saved Hubs, Vehicles, and Favorites are available after you sign in.</p>
               <button type="button" onClick={() => router.push("/customer/login")} className="rounded-full bg-[#FC6B31] px-5 py-2.5 text-[13px] font-bold text-white">Log in / Sign up</button>
             </div>
           ) : (<>
@@ -445,21 +437,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
             </div>
           )}
 
-
-          {activeTab === "wallet" && (
-            <div className="bg-white dark:bg-zinc-900 p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Wallet Ledger</h2>
-                  <p className="text-xs text-gray-500 mt-1">Current Balance: <span className="font-bold text-emerald-600">₦0</span></p>
-                </div>
-                <button className="bg-[#FC6B31] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md hover:bg-orange-600 transition-colors">
-                  Fund Wallet
-                </button>
-              </div>
-              <div className="text-center py-10 text-gray-400 text-sm">No transactions yet.</div>
-            </div>
-          )}
 
           {activeTab === "promos" && (
             <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-6">
@@ -590,48 +567,8 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
 
               <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Notifications</h2>
-                  <p className="text-xs text-gray-500 mt-1">Manage alerts and updates</p>
-                </div>
-                {[
-                  { label: "SMS Alerts", sub: "Dispatch & arrival texts", icon: Bell, iconCls: "bg-blue-50 dark:bg-blue-950/30 text-blue-600", val: smsAlerts, set: setSmsAlerts },
-                  { label: "Push Notifications", sub: "In-app alerts & updates", icon: Smartphone, iconCls: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600", val: pushNotifications, set: setPushNotifications },
-                  { label: "Email Digests", sub: "Weekly summary emails", icon: Mail, iconCls: "bg-purple-50 dark:bg-purple-950/30 text-purple-600", val: emailDigests, set: setEmailDigests },
-                ].map((row) => {
-                  const Icon = row.icon;
-                  return (
-                    <div key={row.label} className="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-700/50">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${row.iconCls}`}><Icon className="w-5 h-5" /></div>
-                        <div><span className="text-sm font-bold text-gray-900 dark:text-white block">{row.label}</span><span className="text-[11px] text-gray-400">{row.sub}</span></div>
-                      </div>
-                      <button type="button" role="switch" aria-checked={row.val} onClick={() => row.set(!row.val)}
-                        className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 shadow-inner ${row.val ? "bg-[#FC6B31]/20 border-[#FC6B31]" : "bg-gray-200 dark:bg-zinc-800 border-gray-300 dark:border-zinc-700"}`}>
-                        <span className={`absolute left-2 text-[9px] font-extrabold text-[#FC6B31] ${row.val ? "opacity-100" : "opacity-0"}`}>ON</span>
-                        <span className={`absolute right-2 text-[9px] font-extrabold text-gray-400 ${!row.val ? "opacity-100" : "opacity-0"}`}>OFF</span>
-                        <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md transition duration-300 ${row.val ? "translate-x-8" : "translate-x-1"}`} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
-                <div>
                   <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Security</h2>
                   <p className="text-xs text-gray-500 mt-1">Manage your PIN and account security</p>
-                </div>
-                <div className="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-700/50">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-950/30 text-purple-600 flex items-center justify-center"><ShieldAlert className="w-5 h-5" /></div>
-                    <div><span className="text-sm font-bold text-gray-900 dark:text-white block">Biometric Login</span><span className="text-[11px] text-gray-400">FaceID / Fingerprint</span></div>
-                  </div>
-                  <button type="button" role="switch" aria-checked={biometrics} onClick={() => setBiometrics(!biometrics)}
-                    className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 shadow-inner ${biometrics ? "bg-[#FC6B31]/20 border-[#FC6B31]" : "bg-gray-200 dark:bg-zinc-800 border-gray-300 dark:border-zinc-700"}`}>
-                    <span className={`absolute left-2 text-[9px] font-extrabold text-[#FC6B31] ${biometrics ? "opacity-100" : "opacity-0"}`}>ON</span>
-                    <span className={`absolute right-2 text-[9px] font-extrabold text-gray-400 ${!biometrics ? "opacity-100" : "opacity-0"}`}>OFF</span>
-                    <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md transition duration-300 ${biometrics ? "translate-x-8" : "translate-x-1"}`} />
-                  </button>
                 </div>
                 <button type="button" onClick={() => setIsPinModalOpen(true)}
                   className="w-full flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-700/50 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">

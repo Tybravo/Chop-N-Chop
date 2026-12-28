@@ -6,7 +6,7 @@ import { authService } from "@/services/admin/auth.service";
 import { profileService } from "@/services/admin/profile.service";
 import { Loader2, KeyRound, X, Eye, EyeOff } from "lucide-react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
-import { LoginResponse } from "@/types/admin";
+import { AdminRole, LoginResponse } from "@/types/admin";
 import PortalTopBar from "@/components/PortalTopBar";
 
 function VerifyOtpForm() {
@@ -129,7 +129,7 @@ function VerifyOtpForm() {
 
         // Fetch the real profile so the sidebar/navbar show the admin's
         // actual name and profile picture instead of a placeholder.
-        let displayName = "Admin User";
+        let displayName = email!;
         let displayAvatar = res.profilePictureUrl && res.profilePictureUrl.trim() !== ""
           ? res.profilePictureUrl
           : undefined;
@@ -152,7 +152,7 @@ function VerifyOtpForm() {
           id: res.user_id,
           name: displayName,
           email: email!,
-          role: (res.role as "SUPER_ADMIN" | "SUB_ADMIN") || "SUPER_ADMIN",
+          role: (res.role as AdminRole) || "ADMIN",
           status: (res.status as "ACTIVE" | "INACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED") || "ACTIVE",
           avatarUrl: displayAvatar,
           createdAt: new Date().toISOString(),

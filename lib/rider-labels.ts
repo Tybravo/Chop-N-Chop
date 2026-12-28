@@ -1,5 +1,5 @@
 import { locationOf } from "@/lib/map-location";
-import { formatTime } from "@/services/customer/menu.service";
+import { formatTime } from "@/lib/lagos-time";
 import { ApplicationStatus, BatchStatus, DeliveryStop, EarningStatus, FailureReason, IncidentStatus, IncidentType, RiderBatch, RiderStatus, StopStatus, VehicleType, WithdrawalStatus } from "@/types/rider";
 
 /** The same short number that the backend uses in its messages to riders. */

@@ -1,19 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, RefreshCw, Clock3 } from "lucide-react";
+import { Plus, List, Clock3 } from "lucide-react";
 import AddDropWindowTab from "./_components/AddDropWindowTab";
 import UpdateDropWindowTab from "./_components/UpdateDropWindowTab";
 
-type TabType = "ADD" | "UPDATE";
+type TabType = "ALL" | "CREATE";
 
 const TABS: { key: TabType; label: string; icon: React.ElementType }[] = [
-  { key: "ADD", label: "Add Drop Off", icon: Plus },
-  { key: "UPDATE", label: "Update Drop Off", icon: RefreshCw },
+  { key: "ALL", label: "All drops", icon: List },
+  { key: "CREATE", label: "Create a drop", icon: Plus },
 ];
 
 export default function DropWindowPage() {
-  const [activeTab, setActiveTab] = useState<TabType>("ADD");
+  const [activeTab, setActiveTab] = useState<TabType>("ALL");
+  const [message, setMessage] = useState("");
+
+  const open = (tab: TabType, text = "") => {
+    setMessage(text);
+    setActiveTab(tab);
+  };
 
   return (
     <div className="pb-24 md:pb-8 relative min-h-screen">
@@ -24,7 +30,7 @@ export default function DropWindowPage() {
             Drop Off Window
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Configure delivery windows and the time periods they apply to.
+            Plan which meals are delivered on which day, and until when customers can order them.
           </p>
         </div>
 
@@ -42,7 +48,7 @@ export default function DropWindowPage() {
           return (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => open(tab.key)}
               className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all min-h-[44px] ${
                 isActive
                   ? "bg-[#FC6B31] text-white shadow-sm"
@@ -57,8 +63,8 @@ export default function DropWindowPage() {
       </div>
 
       {/* Tab Content */}
-      {activeTab === "ADD" && <AddDropWindowTab />}
-      {activeTab === "UPDATE" && <UpdateDropWindowTab />}
+      {activeTab === "CREATE" && <AddDropWindowTab onCreated={() => open("ALL", "Drop created. Vendors can now add their meals to it.")} />}
+      {activeTab === "ALL" && <UpdateDropWindowTab message={message} onCreate={() => open("CREATE")} />}
     </div>
   );
 }

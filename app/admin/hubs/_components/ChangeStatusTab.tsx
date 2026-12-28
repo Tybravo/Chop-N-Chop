@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useState, useEffect } from "react";
 import { hubService } from "@/services/admin/hub.service";
 import { Hub } from "@/types/admin";
@@ -14,6 +15,7 @@ export default function ChangeStatusTab() {
   useEffect(() => {
     loadHubs();
   }, []);
+  useRefresh(async () => setHubs(await hubService.getHubs()));
 
   const loadHubs = async () => {
     try {

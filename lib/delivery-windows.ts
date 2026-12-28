@@ -1,5 +1,6 @@
 import type { Tone } from "@/lib/rider-labels";
-import { formatTime, lagosTime, lagosToday, slotLabel, type Drop, type DropSlot } from "@/services/customer/menu.service";
+import { formatTime, lagosTime, lagosToday } from "@/lib/lagos-time";
+import { slotLabel, type Drop, type DropSlot } from "@/services/customer/menu.service";
 import type { Orderable } from "@/store/useCartStore";
 
 export type WindowStatus = "available" | "limited" | "closing" | "full" | "closed" | "upcoming";

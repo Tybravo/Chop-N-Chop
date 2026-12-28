@@ -1,4 +1,4 @@
-import { adminApiClient } from "@/lib/axios";
+import { adminApiClient } from "@/lib/api/adminApiClient";
 import { AdminUser, InviteAdminPayload, InviteAdminResponse } from "@/types/admin";
 import { formatApiError } from "@/lib/format-error";
 import axios from "axios";

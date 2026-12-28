@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Footer from "@/components/landing/Footer";
 import Navbar from "@/components/landing/Navbar";
+import { SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/contact";
 
-const SUPPORT_EMAIL = "chopnchop.system@gmail.com";
 const LINK = "font-semibold text-[#c9480f] underline underline-offset-4 hover:text-[#FF6633] dark:text-orange-400";
 
 export function LegalPage({ title, updated, intro, children }: { title: string; updated: string; intro: string; children: ReactNode }) {
@@ -18,7 +18,7 @@ export function LegalPage({ title, updated, intro, children }: { title: string; 
           <LegalSection title="Contact us">
             <p>
               Write to <a href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>{SUPPORT_EMAIL}</a> or call{" "}
-              <a href="tel:+2348172028728" className={LINK}>+234 817 202 8728</a>, Monday to Saturday, 8:00 AM to 5:00 PM.
+              <a href={SUPPORT_PHONE_LINK} className={LINK}>{SUPPORT_PHONE}</a>, {SUPPORT_HOURS}.
             </p>
           </LegalSection>
         </article>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { LoadState } from "@/components/rider/common/LoadState";
 import { Notice } from "@/components/rider/common/Notice";
@@ -15,7 +16,7 @@ import { MoneyRow, MoneySection } from "./MoneyRow";
 /** Staff say what happened to an order. Somebody with the permission sends the money. */
 export function RefundChecks({ service, hubId }: { service: MoneyService; hubId?: string }) {
   const load = useCallback(() => service.getCandidates(hubId), [service, hubId]);
-  const { data, error, reload } = useLoad(load, 60000);
+  const { data, error, reload } = useLoad(load, LIVE_MS);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [success, setSuccess] = useState("");
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { LoadState } from "@/components/rider/common/LoadState";
 import { Notice } from "@/components/rider/common/Notice";
@@ -24,7 +25,7 @@ export function Approvals({ service }: { service: MoneyService }) {
     ]);
     return { payouts, refunds, orders, held };
   }, [service]);
-  const { data, error, reload } = useLoad(load, 60000);
+  const { data, error, reload } = useLoad(load, LIVE_MS);
   const [chosen, setChosen] = useState<string[]>([]);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [success, setSuccess] = useState("");

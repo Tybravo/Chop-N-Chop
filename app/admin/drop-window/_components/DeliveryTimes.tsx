@@ -1,16 +1,17 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Notice } from "@/components/rider/common/Notice";
 import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
 import { useAction } from "@/hooks/useAction";
 import { useLoad } from "@/hooks/useLoad";
+import { mealName } from "@/lib/drop-times";
 import { dayAndTime } from "@/lib/rider-labels";
 import { dropWindowService } from "@/services/admin/dropWindow.service";
-import { formatTime } from "@/services/customer/menu.service";
+import { formatTime } from "@/lib/lagos-time";
 import { DropMenuSummary } from "@/types/admin";
-import { categoryLabel } from "./drop-window-labels";
 
 const FIELD = "w-full p-2.5 mt-1 bg-gray-50 dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FC6B31] dark:text-white dark:[color-scheme:dark]";
 const NEW_TIME = { startTime: "", endTime: "", maxOrders: "" };
@@ -18,7 +19,7 @@ const NEW_TIME = { startTime: "", endTime: "", maxOrders: "" };
 /** The times customers can choose from at checkout for one meal menu. */
 export function DeliveryTimes({ menu }: { menu: DropMenuSummary }) {
   const load = useCallback(() => dropWindowService.getDeliveryTimes(menu.id), [menu.id]);
-  const { data, error: loadError, reload } = useLoad(load);
+  const { data, error: loadError, reload } = useLoad(load, LIVE_MS);
   const { busy, error, setError, run } = useAction();
   const [added, setAdded] = useState(NEW_TIME);
 
@@ -37,7 +38,7 @@ export function DeliveryTimes({ menu }: { menu: DropMenuSummary }) {
   return (
     <section className="space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4">
       <div>
-        <h4 className="font-semibold text-gray-900 dark:text-white">{categoryLabel(menu.category)} delivery times</h4>
+        <h4 className="font-semibold text-gray-900 dark:text-white">{mealName(menu.category)} delivery times</h4>
         {menu.vendorDropoffDeadline && (
           <p className="text-xs text-gray-500 dark:text-gray-400">Vendors arrive at the hub until {dayAndTime(menu.vendorDropoffDeadline)}. Deliveries can start after that.</p>
         )}

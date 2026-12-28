@@ -3,15 +3,18 @@
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Search, Shield, Smile, SlidersHorizontal, LogOut, Bell } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search, Shield, Smile, SlidersHorizontal, LogOut } from "lucide-react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { SafeAvatar } from "@/components/SafeAvatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { adminNotifications } from "@/services/admin/notification.service";
 
 export function AdminHeader() {
   const { user, logout } = useAdminAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -26,6 +29,12 @@ export function AdminHeader() {
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isDropdownOpen]);
+
+  const searchOrders = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const search = String(new FormData(e.currentTarget).get("search")).trim();
+    router.push(`/admin/dashboard/orders${search && `?search=${encodeURIComponent(search)}`}`);
+  };
 
   const CENTER_LINKS = [
     { name: "Overview", href: "/admin/dashboard" },
@@ -58,14 +67,9 @@ export function AdminHeader() {
         </Link>
         
         {user && (
-          <span className="flex items-center gap-2 px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm font-medium border border-green-200 shadow-[0_0_15px_rgba(34,197,94,0.3)] transition-shadow">
+          <span className="hidden sm:flex items-center gap-2 px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm font-medium border border-green-200 shadow-[0_0_15px_rgba(34,197,94,0.3)] transition-shadow">
             <Shield className="w-4 h-4" />
-            <span className="hidden sm:inline">
-              {user.role === "SUPER_ADMIN" ? "Super Admin Only" : "Admin Only"}
-            </span>
-            <span className="sm:hidden">
-              {user.role === "SUPER_ADMIN" ? "Super" : "Admin"}
-            </span>
+            <span>{user.role === "SUPER_ADMIN" ? "Super Admin Only" : "Admin Only"}</span>
           </span>
         )}
       </div>
@@ -91,23 +95,22 @@ export function AdminHeader() {
       </nav>
 
       <div className="flex items-center space-x-3 lg:space-x-4">
-        <div className="relative w-48 lg:w-64 hidden xl:block">
+        <form role="search" onSubmit={searchOrders} className="relative w-48 lg:w-64 hidden xl:block">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search className="h-4 w-4 text-gray-400" />
           </div>
           <input
-            type="text"
+            type="search"
+            name="search"
+            aria-label="Search orders by number"
             className="block w-full pl-10 pr-3 py-2 border border-gray-200 rounded-full bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#FC6B31] focus:border-transparent sm:text-sm"
-            placeholder="Search orders by ID, customer name"
+            placeholder="Search orders by number"
           />
-        </div>
+        </form>
 
         <ThemeToggle />
 
-        <button className="relative p-2 text-gray-600 dark:text-gray-300 hover:text-[#FC6B31] transition-colors">
-          <Bell className="w-6 h-6" />
-          <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-gray-900"></span>
-        </button>
+        <NotificationBell href="/admin/dashboard/notifications" service={adminNotifications} />
 
         <div className="relative" ref={dropdownRef}>
           <button 
@@ -126,8 +129,8 @@ export function AdminHeader() {
 
           {isDropdownOpen && (
             <div className="absolute right-0 mt-3 w-72 bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-4xl shadow-2xl py-8 px-6 z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-center">
-              <h3 className="text-gray-900 dark:text-white text-xl font-bold mb-1">{user?.name || "Admin User"}</h3>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">{user?.email || "admin@chopnchop.com"}</p>
+              <h3 className="text-gray-900 dark:text-white text-xl font-bold mb-1">{user?.name}</h3>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">{user?.email}</p>
               
               <div className="flex flex-col gap-3">
                 <Link 

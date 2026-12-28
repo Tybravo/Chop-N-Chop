@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import { Package } from "lucide-react";
 import { BatchSummary } from "@/components/rider/batches/BatchSummary";
@@ -28,7 +29,7 @@ const currentPosition = () => new Promise<GeolocationCoordinates | undefined>((r
 
 export default function RiderBatchesPage() {
   const { rider } = useRiderAuth();
-  const { data, error: loadError, reload } = useLoad(loadBatches, 30000);
+  const { data, error: loadError, reload } = useLoad(loadBatches, LIVE_MS);
   const { busy, error, setError, run } = useAction();
   const [sharesPosition, setSharesPosition] = useState(false);
 

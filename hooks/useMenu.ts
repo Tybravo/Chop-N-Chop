@@ -1,3 +1,4 @@
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useMemo } from "react";
 import { useDeliveryWindows } from "@/hooks/useDeliveryWindows";
 import { useLoad } from "@/hooks/useLoad";
@@ -12,7 +13,7 @@ export function useMenu() {
   const id = drop?.id;
   const date = drop?.date;
   const loadHubMeals = useCallback(async (): Promise<MenuMeal[]> => (id && date ? getHubMeals({ id, date }, zone) : []), [id, date, zone]);
-  const { data: hubMeals, isLoading: isHubLoading } = useLoad(loadHubMeals);
+  const { data: hubMeals, isLoading: isHubLoading } = useLoad(loadHubMeals, LIVE_MS);
 
   const meals = useMemo(() => [...(drop ? mealsOf(drop) : []), ...(hubMeals ?? [])], [drop, hubMeals]);
   return { meals, windows, selected, error, isLoading, isHubLoading, reload };

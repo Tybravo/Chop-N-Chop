@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { LoadState } from "@/components/rider/common/LoadState";
+import { useVendorAuth } from "@/context/VendorAuthContext";
 import { VendorSidebar } from "@/components/vendor/sidebar/VendorSidebar";
 import { VendorHeader } from "@/components/vendor/header/VendorHeader";
 import { BottomNavigation } from "@/components/vendor/navigation/BottomNavigation";
@@ -13,18 +15,15 @@ export default function VendorDashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Prevent horizontal scroll and zoom on mobile
-  useEffect(() => {
-    const metaViewport = document.querySelector('meta[name="viewport"]');
-    if (metaViewport) {
-      metaViewport.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover");
-    } else {
-      const meta = document.createElement('meta');
-      meta.name = "viewport";
-      meta.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover";
-      document.head.appendChild(meta);
-    }
-  }, []);
+  const { isUnreachable, retry } = useVendorAuth();
+
+  if (isUnreachable) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-black p-4">
+        <LoadState error="We can't reach Chop'n Chop right now. You're still signed in, and we'll keep trying." onRetry={retry} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-[100dvh] bg-gray-50 dark:bg-black overflow-hidden font-sans">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useLoad } from "@/hooks/useLoad";
 import { zoneService, type Zone } from "@/services/customer/zone.service";
 
@@ -13,7 +14,7 @@ interface AreaSelectProps {
 
 /** The areas we deliver to. */
 export function AreaSelect({ id, zoneId, onChange }: AreaSelectProps) {
-  const { data: zones, isLoading } = useLoad(loadAreas);
+  const { data: zones, isLoading } = useLoad(loadAreas, LIVE_MS);
   const isKnown = zones?.some((zone) => zone.id === zoneId);
   return (
     <select

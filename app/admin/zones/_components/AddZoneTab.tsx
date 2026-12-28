@@ -68,7 +68,6 @@ export default function AddZoneTab() {
         baseDeliveryFee: Number(form.baseDeliveryFee),
         estimatedDeliveryMinutes: Number(form.estimatedDeliveryMinutes),
         hubId: form.hubId,
-        boundaryWkt: "POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
       });
 
       if (createdZone.id) {

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLoad } from "@/hooks/useLoad";
-import { hubSession } from "@/lib/axios";
+import { hubSession } from "@/lib/api/hubApiClient";
 import { authService } from "@/services/hub/auth.service";
 import { hubService } from "@/services/hub/hub.service";
 import { Hub, HubStaff } from "@/types/hub";

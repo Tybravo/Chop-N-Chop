@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Check, type LucideIcon } from "lucide-react";
 import Footer from "@/components/landing/Footer";
 import Navbar from "@/components/landing/Navbar";
+import { InstallAppButton } from "@/components/install/InstallAppButton";
+import { SkipLandingInApp } from "@/components/install/SkipLandingInApp";
 
 export interface JoinPageProps {
   title: string;
@@ -33,6 +35,7 @@ function RegisterLink({ href, label }: JoinPageProps["register"]) {
 export function JoinPage({ title, highlight, intro, image, register, login, benefits, steps, needs }: JoinPageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-background">
+      <SkipLandingInApp to={login.href} />
       <Navbar />
       <div className="flex flex-grow flex-col pt-[72px] md:pt-[90px]">
         <section className="mx-auto grid w-full max-w-[1281px] items-center gap-8 px-4 py-10 md:grid-cols-2 md:gap-12 md:px-8 md:py-16 lg:px-20">
@@ -41,7 +44,7 @@ export function JoinPage({ title, highlight, intro, image, register, login, bene
               {title} <span className="block text-[#FF6633]">{highlight}</span>
             </h1>
             <p className="max-w-[520px] text-[16px] leading-relaxed text-[#555F66] md:text-[19px] dark:text-gray-400">{intro}</p>
-            <RegisterLink {...register} />
+            <div className="flex flex-wrap gap-3"><RegisterLink {...register} /><InstallAppButton look="large" /></div>
             <p className={TEXT}>
               {login.question}{" "}
               <Link href={login.href} className={`inline-flex min-h-11 items-center font-semibold text-[#c9480f] underline underline-offset-4 hover:text-[#FF6633] dark:text-orange-400 ${FOCUS}`}>Log in</Link>

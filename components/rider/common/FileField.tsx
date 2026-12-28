@@ -3,7 +3,6 @@
 import { useId, useState } from "react";
 import { CheckCircle, Loader2, Upload } from "lucide-react";
 import { formatApiError } from "@/lib/format-error";
-import { profileService } from "@/services/rider/profile.service";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -11,11 +10,13 @@ interface FileFieldProps {
   label: string;
   hint?: string;
   url: string;
+  /** Returns the file's address. */
+  upload: (file: File) => Promise<string>;
   onUploaded: (url: string) => void;
 }
 
 /** Uploads the chosen photo or PDF straight away and hands over its address. */
-export function FileField({ label, hint, url, onUploaded }: FileFieldProps) {
+export function FileField({ label, hint, url, upload, onUploaded }: FileFieldProps) {
   const id = useId();
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");
@@ -28,7 +29,7 @@ export function FileField({ label, hint, url, onUploaded }: FileFieldProps) {
     setIsUploading(true);
     setError("");
     try {
-      onUploaded(await profileService.uploadDocument(file));
+      onUploaded(await upload(file));
     } catch (err: unknown) {
       setError(formatApiError(err, "Upload failed. Please try again."));
     } finally {

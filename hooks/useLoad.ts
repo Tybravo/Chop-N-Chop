@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRefresh } from "@/hooks/useRefresh";
 import { formatApiError } from "@/lib/format-error";
 
 /**
@@ -25,18 +26,10 @@ export function useLoad<T>(load: () => Promise<T>, everyMs?: number) {
 
   useEffect(() => {
     const calls = latest;
-    const reloadIfVisible = () => { if (document.visibilityState === "visible") void reload(); };
     void Promise.resolve().then(reload);
-    document.addEventListener("visibilitychange", reloadIfVisible);
-    window.addEventListener("online", reloadIfVisible);
-    const timer = everyMs ? setInterval(reloadIfVisible, everyMs) : undefined;
-    return () => {
-      calls.current++; // Answers that arrive after this are ignored
-      document.removeEventListener("visibilitychange", reloadIfVisible);
-      window.removeEventListener("online", reloadIfVisible);
-      clearInterval(timer);
-    };
-  }, [reload, everyMs]);
+    return () => { calls.current++; }; // Answers that arrive after this are ignored
+  }, [reload]);
+  useRefresh(reload, everyMs ?? null);
 
   // Data of another day or batch must not pass for the one asked for now
   const data = loaded?.by === load ? loaded.data : null;

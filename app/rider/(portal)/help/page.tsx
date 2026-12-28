@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import { LifeBuoy, MessageCircleWarning } from "lucide-react";
 import { LoadState } from "@/components/rider/common/LoadState";
@@ -13,7 +14,7 @@ import { batchNumber, dayAndTime, INCIDENT_TYPES, REPORT_STATUS } from "@/lib/ri
 import { reportService } from "@/services/rider/report.service";
 
 export default function RiderHelpPage() {
-  const { data, error, reload } = useLoad(reportService.getMine, 60000);
+  const { data, error, reload } = useLoad(reportService.getMine, LIVE_MS);
   const [isReporting, setIsReporting] = useState(false);
   const [isSent, setIsSent] = useState(false);
   if (!data) return <LoadState error={error} onRetry={reload} />;

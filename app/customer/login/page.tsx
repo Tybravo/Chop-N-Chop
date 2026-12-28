@@ -19,6 +19,9 @@ type AuthStep = "EMAIL" | "PIN" | "OTP" | "NEW_PIN";
 
 const TITLES: Record<AuthStep, string> = { EMAIL: "Welcome", PIN: "Enter PIN", OTP: "Verify Email", NEW_PIN: "Create a PIN" };
 
+/** Google refuses the button without it, so then there is none. */
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
 function LoginContent() {
   const router = useRouter();
   const clearCart = useCartStore((state) => state.clearCart);
@@ -148,14 +151,13 @@ function LoginContent() {
                   {busy === "email" ? <Loader2 className="w-5 h-5 animate-spin" aria-label="Please wait" /> : <>Continue <ArrowRight className="w-4 h-4" /></>}
                 </button>
 
-                <div className="pt-4 flex flex-col gap-3">
-                  <div className="relative flex items-center py-2">
-                    <div className="flex-grow border-t border-gray-100"></div>
-                    <span className="flex-shrink-0 mx-4 text-gray-400 text-xs font-bold uppercase tracking-wider">Or</span>
-                    <div className="flex-grow border-t border-gray-100"></div>
-                  </div>
-                  
-{/* Official Google Login Button Wrapper */}
+                {GOOGLE_CLIENT_ID && (
+                  <div className="pt-4 flex flex-col gap-3">
+                    <div className="relative flex items-center py-2">
+                      <div className="flex-grow border-t border-gray-100"></div>
+                      <span className="flex-shrink-0 mx-4 text-gray-400 text-xs font-bold uppercase tracking-wider">Or</span>
+                      <div className="flex-grow border-t border-gray-100"></div>
+                    </div>
                     <div ref={googleWrapperRef} className="w-full flex justify-center hover:opacity-90 transition-opacity">
                       <GoogleLogin
                         onSuccess={(credentialResponse) => {
@@ -170,7 +172,8 @@ function LoginContent() {
                         ux_mode={isStandalonePwa ? "redirect" : "popup"}
                       />
                     </div>
-                </div>
+                  </div>
+                )}
 
                 <p className="text-center text-[14px] font-medium text-gray-500">
                   New here? <Link href="/customer/signup" className="font-extrabold text-[#FC6B31] hover:underline">Create an account</Link>
@@ -247,8 +250,8 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "YOUR_CLIENT_ID_HERE"}>
-      <LoginContent />
-    </GoogleOAuthProvider>
+    GOOGLE_CLIENT_ID
+      ? <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}><LoginContent /></GoogleOAuthProvider>
+      : <LoginContent />
   );
 }

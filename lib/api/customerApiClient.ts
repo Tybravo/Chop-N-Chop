@@ -1,4 +1,4 @@
-import { createPortalClient } from "@/lib/axios";
+import { createPortalClient } from "@/lib/api/portal-client";
 
 export const { client: customerApiClient, session: customerSession } = createPortalClient({
   accessKey: "chopnchop_token",

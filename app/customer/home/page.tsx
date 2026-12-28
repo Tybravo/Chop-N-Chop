@@ -19,6 +19,7 @@ import { useMenu } from "@/hooks/useMenu";
 import { nextOpening } from "@/lib/delivery-windows";
 import { ALL, categoriesOf, categoryOptions, filterMeals, NO_FILTER } from "@/lib/menu-filter";
 
+import { InstallAppBanner } from "@/components/install/InstallAppBanner";
 import CustomerHeader from "@/components/customer/home/CustomerHeader";
 import ActiveOrderTracker from "@/components/customer/home/ActiveOrderTracker";
 import HomeSearchPrompt from "@/components/customer/home/HomeSearchPrompt";
@@ -45,8 +46,6 @@ export default function CustomerHome() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [category, setCategory] = useState(ALL);
-
-  const walletBalance = 0;
 
   useEffect(() => {
     const unsubscribe = useCartStore.subscribe((state) => {
@@ -161,10 +160,6 @@ export default function CustomerHome() {
 
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
-                <div className="hidden lg:block text-right">
-                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Chop Wallet</p>
-                  <p className="text-sm font-black text-gray-900 dark:text-white">₦{walletBalance.toLocaleString()}</p>
-                </div>
                 <Link href="/customer/profile" className="w-10 h-10 rounded-full overflow-hidden border-2 border-orange-100 hover:border-[#FC6B31] transition-colors bg-gray-50 flex items-center justify-center">
                   {avatarUrl ? (
                     <Image src={avatarUrl} alt="Profile" className="w-full h-full object-cover" width={40} height={40} />
@@ -188,12 +183,13 @@ export default function CustomerHome() {
         {/* Mobile-only Customer Header */}
         <div className="md:hidden">
           <CustomerHeader 
-            walletBalance={walletBalance} 
             notificationCount={unreadCount} 
             isAuthenticated={isAuthenticated}
             avatarUrl={avatarUrl}
           />
         </div>
+
+        <InstallAppBanner />
 
         <div className="md:hidden">
           <DeliveryDropBanner window={selected} next={nextOpening(windows)} isLoading={isLoading} />
@@ -216,9 +212,9 @@ export default function CustomerHome() {
                 <Lock className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-sm font-extrabold text-gray-900 dark:text-white">Track Live Drops & Earn Rewards</h3>
+                <h3 className="text-sm font-extrabold text-gray-900 dark:text-white">Follow your orders live</h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Get started to unlock live multi-vendor hub tracking and your Chop Wallet.
+                  Log in to see where your order is and to save your addresses and favourite meals.
                 </p>
               </div>
               <div className="pt-1">

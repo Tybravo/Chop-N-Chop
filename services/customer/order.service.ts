@@ -5,7 +5,7 @@ import { toInternationalPhone } from "@/lib/phone";
 import { formatApiError } from "@/lib/format-error";
 import { orderState } from "@/lib/order-labels";
 import { getGuestOrders, updateGuestOrder, type GuestOrder, type PlacedItem } from "@/services/customer/checkout.service";
-import { lagosTime } from "@/services/customer/menu.service";
+import { lagosTime } from "@/lib/lagos-time";
 
 export interface CustomerOrder {
   id: string;

@@ -8,7 +8,6 @@ import { useCartStore } from '@/store/useCartStore';
 import { ShoppingCart, Menu, X } from 'lucide-react';
 import { ThemeToggle } from '../ThemeToggle';
 import { PreOrderIcon } from './PreOrderIcon';
-import InstallPwaButton from './InstallPwaButton'; 
 
 export default function Navbar() {
   const getTotalItems = useCartStore((state) => state.getTotalItems());
@@ -57,8 +56,6 @@ export default function Navbar() {
 
       {/* Right Side Actions */}
       <div className="flex items-center gap-3 md:gap-6 z-50">
-        <InstallPwaButton className="hidden lg:flex" />
-        
         <ThemeToggle />
         
         <Link href="/customer/cart" aria-label="Open cart" className="relative p-2 text-foreground hover:text-[#FF6633] hover:bg-[#FF6633]/10 rounded-full transition-colors">
@@ -99,9 +96,6 @@ export default function Navbar() {
             <PreOrderIcon size={16} />
             <span className="font-semibold text-white tracking-[0.25px]">Order Now</span>
           </Link>
-          <div className="flex justify-center sm:hidden mt-2">
-            <InstallPwaButton />
-          </div>
         </div>
       )}
     </nav>

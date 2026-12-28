@@ -6,7 +6,6 @@ import { customerApiClient } from "@/lib/api/customerApiClient";
 import { authService } from "@/services/customer/auth.service";
 import { 
   MapPin, 
-  Wallet, 
   Heart, 
   Headphones, 
   LogOut, 
@@ -350,7 +349,7 @@ export default function ProfilePage() {
             {!hasToken ? (
               <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-5 border border-gray-100 dark:border-zinc-800 shadow-sm text-center space-y-3">
                 <h3 className="text-[15px] font-extrabold text-gray-900 dark:text-white">Browsing as a guest</h3>
-                <p className="text-[13px] text-gray-500 dark:text-gray-400">Log in or create an account to access Wallet, Drops & Order History, Promos & Rewards, Saved Hubs, Vehicles, and Favorites.</p>
+                <p className="text-[13px] text-gray-500 dark:text-gray-400">Log in or create an account to access Drops & Order History, Promos & Rewards, Saved Hubs, Vehicles, and Favorites.</p>
                 <div className="flex gap-2 justify-center pt-1">
                   <button type="button" onClick={() => router.push("/customer/login")} className="rounded-full bg-[#FC6B31] px-4 py-2.5 text-[13px] font-bold text-white">Log in</button>
                   <button type="button" onClick={() => router.push("/customer/signup")} className="rounded-full border border-gray-200 dark:border-zinc-700 px-4 py-2.5 text-[13px] font-bold text-gray-900 dark:text-white">Sign up</button>
@@ -360,25 +359,6 @@ export default function ProfilePage() {
             <>
             {/* BLOCK 1: THE ESSENTIALS */}
             <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-2 border border-gray-100 dark:border-zinc-800 shadow-sm space-y-1">
-              <button
-                type="button"
-                onClick={() => router.push("/customer/wallet")}
-                className="min-h-12 w-full flex items-center justify-between p-3 rounded-2xl hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center">
-                    <Wallet className="w-4 h-4" />
-                  </div>
-                  <div className="text-left">
-                    <span className="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
-                      Wallet &amp; Quick Pay
-                    </span>
-                    <span className="text-[11px] text-gray-400">Manage your Chop Wallet</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-5 h-5 text-gray-300 dark:text-zinc-600" />
-              </button>
-
               <button
                 type="button"
                 onClick={() => router.push("/customer/drops")}
