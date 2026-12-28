@@ -1,3 +1,5 @@
+import type { Coordinates, LivePosition } from "@/lib/map-location";
+
 export type RiderStatus =
   | "UNVERIFIED"
   | "PENDING_APPROVAL"
@@ -91,6 +93,8 @@ export interface DeliveryStop {
   customerName: string | null;
   phone: string | null;
   address: string;
+  /** The door, if the customer marked it on the map. */
+  location?: Coordinates | null;
   packages: number | null;
   arrivedAt: string | null;
   finishedAt: string | null;
@@ -103,6 +107,14 @@ export interface BatchDetails {
   riderId: string | null;
   riderName: string | null;
   stops: DeliveryStop[];
+}
+
+/** A batch that is being delivered. */
+export interface RiderOnTheRoad {
+  delivery: BatchDetails;
+  /** Null when the rider's phone hasn't shared it lately. */
+  position: LivePosition | null;
+  headingTo: string | null;
 }
 
 export interface PickupManifest {

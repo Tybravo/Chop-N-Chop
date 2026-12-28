@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Bike } from "lucide-react";
 import { BatchesTab } from "@/components/admin/riders/BatchesTab";
 import { IncidentsTab } from "@/components/admin/riders/IncidentsTab";
+import { LiveMapTab } from "@/components/admin/riders/LiveMapTab";
 import { RidersTab } from "@/components/admin/riders/RidersTab";
 import { LoadState } from "@/components/rider/common/LoadState";
 import { Notice } from "@/components/rider/common/Notice";
 import { useLoad } from "@/hooks/useLoad";
 import { riderService } from "@/services/admin/rider.service";
 
-const TABS = ["Riders", "Batches", "Problems"] as const;
+const TABS = ["Riders", "Batches", "Live map", "Problems"] as const;
 
 export default function RidersPage() {
   const { data: riders, error, reload } = useLoad(riderService.getRiders, 60000);
@@ -45,6 +46,7 @@ export default function RidersPage() {
       </div>
       {tab === "Riders" && <RidersTab riders={riders} onChanged={reload} />}
       {tab === "Batches" && <BatchesTab riders={riders} onChanged={reload} />}
+      {tab === "Live map" && <LiveMapTab />}
       {tab === "Problems" && <IncidentsTab />}
     </div>
   );

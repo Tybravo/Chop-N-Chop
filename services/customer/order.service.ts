@@ -1,3 +1,4 @@
+import type { Coordinates, LivePosition } from "@/lib/map-location";
 import axios from "axios";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import { formatApiError } from "@/lib/format-error";
@@ -31,6 +32,12 @@ export interface OrderTracking {
   deliverUntil: string | null;
   deliveryAddress: string | null;
   riderFirstName: string | null;
+  /** The door, if the customer marked it on the map. */
+  destination?: Coordinates | null;
+  /** Only while the rider is on the way to this customer. */
+  rider?: LivePosition | null;
+  /** Customers who get their order first. */
+  stopsBefore?: number;
   canCancel: boolean;
   cancelUntil: string | null;
   items: { name: string; quantity: number; refunded: boolean }[];

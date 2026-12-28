@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
-import { mapLink, parseCoordinates } from "@/lib/hub-location";
+import { mapLink, parseCoordinates } from "@/lib/map-location";
 
 interface HubLocationFieldProps {
   /** Latitude and longitude as text, for example "6.5244, 3.3792". */

@@ -13,6 +13,8 @@ import {
   applyPromo, canStillBePaid, CheckoutError, errorMessage, isPaymentConfirmed, markOrderPaid, removePromo, rememberOrder, startPayment, syncCart,
   type ServerCart, type StartedPayment,
 } from "@/services/customer/checkout.service";
+import { DoorOnMap } from "@/components/customer/checkout/DoorOnMap";
+import type { Coordinates } from "@/lib/map-location";
 import { openPaymentWindow } from "@/services/customer/paystack.service";
 import axios from "axios";
 
@@ -70,6 +72,8 @@ function CheckoutContent() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [deliveryNote, setDeliveryNote] = useState("");
+  /** Not remembered for the next order: that one may go to another address. */
+  const [door, setDoor] = useState<Coordinates | null>(null);
 
   const [zones, setZones] = useState<Zone[]>([]);
   const [cart, setCart] = useState<ServerCart | null>(null);
@@ -258,6 +262,7 @@ function CheckoutContent() {
         dropMenuId: choice.dropMenuId,
         dropSlotId: choice.dropSlotId,
         address,
+        location: door ?? undefined,
         phone: phoneNumber,
         guest: isGuest ? { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim() } : undefined,
       });
@@ -336,6 +341,7 @@ function CheckoutContent() {
                   if (zone) {
                     setResolvedZone(toResolvedZone(zone));
                     setLocation(zone.name);
+                    setDoor(null);
                   }
                 }}
                 className="w-full bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl px-4 py-3.5 text-[14px] text-gray-900 dark:text-white focus:outline-none focus:border-[#FC6B31] transition-colors"
@@ -358,6 +364,7 @@ function CheckoutContent() {
                 className="w-full bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl px-4 py-3.5 text-[14px] text-gray-900 dark:text-white focus:outline-none focus:border-[#FC6B31] transition-colors" 
               />
             </div>
+            <DoorOnMap key={resolvedZone?.zoneId} hubId={resolvedZone?.hubId} door={door} onChange={setDoor} />
             <div>
               <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5 ml-1">
                 Delivery Note <span className="text-gray-400 font-normal">(Optional)</span>

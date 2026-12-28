@@ -10,6 +10,7 @@ import { Notice } from "@/components/rider/common/Notice";
 import { EmptyState, PageTitle } from "@/components/rider/common/PageTitle";
 import { StatusChip } from "@/components/rider/common/StatusChip";
 import { CollectPackages, GoToHub } from "@/components/rider/deliveries/HubPickup";
+import { PositionSharing } from "@/components/rider/deliveries/PositionSharing";
 import { StopCard } from "@/components/rider/deliveries/StopCard";
 import { ReportModal } from "@/components/rider/support/ReportModal";
 import { useRiderAuth } from "@/context/RiderAuthContext";
@@ -72,6 +73,7 @@ export default function RiderBatchPage() {
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
             Stops <span className="text-sm font-normal text-gray-500 dark:text-gray-400">{stops.filter((stop) => stop.finishedAt).length} of {stops.length} finished</span>
           </h2>
+          <PositionSharing orderId={current?.orderId} />
           <ol className="space-y-4">
             {stops.map((stop) => (
               <StopCard key={stop.orderId} stop={stop} batch={batch} isOpen={stop === current} onOpen={() => setOpenStop(stop.orderId)} busy={busy} act={act} />
