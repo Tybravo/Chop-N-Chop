@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   turbopack: {},
   images: {
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: 'https',
