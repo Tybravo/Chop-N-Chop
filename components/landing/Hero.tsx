@@ -31,12 +31,14 @@ export default function Hero() {
 
       </div>
 
-      <div className="relative z-0 w-full max-w-[1122px] h-[250px] sm:h-[350px] md:h-[500px] -mt-[40px] md:-mt-[120px]">
+      <div className="relative z-0 mt-8 size-[300px] shrink-0 overflow-hidden rounded-full shadow-[0_24px_60px_rgba(60,30,10,0.28)] sm:size-[380px] md:mt-10 md:size-[520px]">
+        {/* Slightly enlarged, so that the round frame cuts off the table around the plate. */}
         <Image
-          src="/hero-food-illustration.png"
-          alt="Fresh cooked meals including salad, chicken, and a drink"
+          src="/rice_in_white_plate.png"
+          alt="A plate of jollof rice with fried plantain and chicken"
           fill
-          className="object-contain object-top"
+          sizes="(min-width: 768px) 520px, (min-width: 640px) 380px, 300px"
+          className="scale-105 object-cover"
           priority
         />
       </div>
