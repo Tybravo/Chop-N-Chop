@@ -13,7 +13,7 @@ export function dayAndTime(value: string): string {
   return `${day}, ${formatTime(time)}`;
 }
 
-export function deliveryWindow({ deliverFrom, deliverUntil }: RiderBatch): string {
+export function deliveryWindow({ deliverFrom, deliverUntil }: Pick<RiderBatch, "deliverFrom" | "deliverUntil">): string {
   if (!deliverFrom) return "Time not set yet";
   return deliverUntil ? `${dayAndTime(deliverFrom)} - ${formatTime(deliverUntil.split("T")[1])}` : dayAndTime(deliverFrom);
 }

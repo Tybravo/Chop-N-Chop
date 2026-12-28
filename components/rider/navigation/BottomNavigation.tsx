@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isCurrent, NAV_ITEMS } from "./nav-items";
+import { isCurrent, NavItem } from "./nav-items";
 
-export function BottomNavigation() {
+export function BottomNavigation({ label, items }: { label: string; items: NavItem[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Rider" className="lg:hidden shrink-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 pb-safe">
+    <nav aria-label={label} className="lg:hidden shrink-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 pb-safe">
       <div className="flex justify-around items-center h-16">
-        {NAV_ITEMS.map(({ name, href, icon: Icon }) => (
+        {items.map(({ name, href, icon: Icon }) => (
           <Link
             key={name}
             href={href}

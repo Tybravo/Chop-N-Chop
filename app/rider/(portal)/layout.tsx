@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { LoadState } from "@/components/rider/common/LoadState";
 import { RiderHeader } from "@/components/rider/header/RiderHeader";
 import { BottomNavigation } from "@/components/rider/navigation/BottomNavigation";
-import { RiderSidebar } from "@/components/rider/sidebar/RiderSidebar";
+import { NAV_ITEMS } from "@/components/rider/navigation/nav-items";
+import { PortalSidebar } from "@/components/rider/sidebar/PortalSidebar";
 import { useRiderAuth } from "@/context/RiderAuthContext";
 
 export default function RiderPortalLayout({
@@ -14,7 +15,7 @@ export default function RiderPortalLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { rider, error, isLoading, refresh } = useRiderAuth();
+  const { rider, error, isLoading, logout, refresh } = useRiderAuth();
   const isSignedOut = !rider && !isLoading && !error;
 
   useEffect(() => {
@@ -33,12 +34,12 @@ export default function RiderPortalLayout({
     <div className="flex flex-col h-[100dvh] bg-gray-50 dark:bg-black overflow-hidden font-sans">
       <RiderHeader />
       <div className="flex flex-1 min-h-0">
-        <RiderSidebar />
+        <PortalSidebar label="Rider" items={NAV_ITEMS} onLogout={logout} />
         <main className="flex-1 overflow-y-auto overscroll-y-contain">
           <div className="p-4 lg:p-6 max-w-5xl mx-auto w-full">{children}</div>
         </main>
       </div>
-      <BottomNavigation />
+      <BottomNavigation label="Rider" items={NAV_ITEMS} />
     </div>
   );
 }
