@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { customerApiClient } from "@/lib/api/customerApiClient";
+import { authService } from "@/services/customer/auth.service";
 import { 
   MapPin, 
   Wallet, 
@@ -425,8 +426,8 @@ export default function ProfilePage() {
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div className="text-left">
-                    <span className="text-sm font-bold text-gray-900 dark:text-white block">Saved Hubs & Locations</span>
-                    <span className="text-[11px] text-gray-400">Office, Home & Drop zones</span>
+                    <span className="text-sm font-bold text-gray-900 dark:text-white block">Addresses & Hubs</span>
+                    <span className="text-[11px] text-gray-400">Home, office & pickup hubs</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -460,7 +461,7 @@ export default function ProfilePage() {
                   </div>
                   <div className="text-left">
                     <span className="text-sm font-bold text-gray-900 dark:text-white block">Favorites & Quick Reorder</span>
-                    <span className="text-[11px] text-gray-400">Saved meals and vendors</span>
+                    <span className="text-[11px] text-gray-400">Meals you ordered before</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -513,10 +514,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  localStorage.removeItem("chopnchop_session");
-                  localStorage.removeItem("chopnchop-session");
-                  localStorage.removeItem("chopnchop_token");
-                  localStorage.removeItem("chopnchop_avatar");
+                  authService.signOut();
                   router.push("/customer/login");
                 }}
                 className="min-h-12 w-full flex items-center justify-center gap-2 py-4 rounded-[20px] text-[15px] font-extrabold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"

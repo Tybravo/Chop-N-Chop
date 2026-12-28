@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type CreateAxiosDefaults } from 'axios';
 
 // ==========================================
 // 1. General API Client (Customer / Public)
@@ -211,25 +211,41 @@ adminApiClient.interceptors.response.use(
 );
 
 // ==========================================
-// 4. Rider and Hub API Clients
+// 4. Rider, Hub and Customer API Clients
 // ==========================================
+interface PortalOptions extends CreateAxiosDefaults {
+  accessKey: string;
+  refreshKey: string;
+  /** Other things this device keeps about the signed-in person. */
+  otherKeys?: string[];
+  /** Called when the backend no longer accepts the session. */
+  onExpired: () => void;
+}
+
+/** Also true shortly before the end, so that the request still arrives in time. */
+function hasExpired(token: string): boolean {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return exp * 1000 < Date.now() + 30_000;
+  } catch {
+    return false;
+  }
+}
+
 /** A client with its own session, so that somebody can be signed in to several portals at once. */
-function createPortalClient(portal: 'rider' | 'hub') {
-  const accessKey = `${portal}_access_token`;
-  const refreshKey = `${portal}_refresh_token`;
+export function createPortalClient({ accessKey, refreshKey, otherKeys = [], onExpired, ...defaults }: PortalOptions) {
+  const read = (key: string) => (typeof window === 'undefined' ? null : localStorage.getItem(key));
 
   const session = {
     accessKey,
-    accessToken: () => (typeof window === 'undefined' ? null : localStorage.getItem(accessKey)),
+    accessToken: () => read(accessKey),
+    refreshToken: () => read(refreshKey),
     exists: () => !!session.accessToken(),
     save: (accessToken: string, refreshToken?: string | null) => {
       localStorage.setItem(accessKey, accessToken);
       if (refreshToken) localStorage.setItem(refreshKey, refreshToken);
     },
-    clear: () => {
-      localStorage.removeItem(accessKey);
-      localStorage.removeItem(refreshKey);
-    },
+    clear: () => [accessKey, refreshKey, ...otherKeys].forEach((key) => localStorage.removeItem(key)),
   };
 
   const client = axios.create({
@@ -240,26 +256,51 @@ function createPortalClient(portal: 'rider' | 'hub') {
       'Accept': 'application/json',
       'X-App-Brand': 'CHOP_N_CHOP',
     },
+    ...defaults,
   });
 
-  client.interceptors.request.use((config) => {
+  const refresh = async (usedToken: string) => {
+    // Another request or tab may have renewed or ended the session in the meantime
+    if (session.accessToken() !== usedToken) return;
+    try {
+      const { data } = await axios.post(
+        `${client.defaults.baseURL}/api/v1/auth/refresh`,
+        { token: session.refreshToken() },
+        { headers: { 'X-App-Brand': 'CHOP_N_CHOP' }, timeout: 30000 }
+      );
+      if (session.accessToken() === usedToken) session.save(data.access_token, data.refresh_token);
+    } catch (error) {
+      // Without a connection, or when the server has a problem, the session may still be good
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 400 || status === 401 || status === 403) {
+        session.clear();
+        onExpired();
+      }
+      throw error;
+    }
+  };
+
+  // Each refresh token works once, so all requests and tabs renew one after the other
+  let queue: Promise<unknown> = Promise.resolve();
+  const renew = async (usedToken: string): Promise<void> => {
+    if (navigator.locks) {
+      await navigator.locks.request(refreshKey, () => refresh(usedToken));
+      return;
+    }
+    const turn = queue.then(() => refresh(usedToken));
+    queue = turn.catch(() => {});
+    await turn;
+  };
+
+  client.interceptors.request.use(async (config) => {
+    const token = session.accessToken();
+    // Pages that are open to guests don't refuse an expired token, they treat the person as a guest
+    if (token && hasExpired(token)) await renew(token).catch(() => {});
     if (session.exists()) {
       config.headers.set('Authorization', `Bearer ${session.accessToken()}`);
     }
     return config;
   });
-
-  // Requests that fail together share one refresh
-  let refreshing: Promise<void> | null = null;
-
-  const refresh = async () => {
-    const { data } = await axios.post(
-      `${client.defaults.baseURL}/api/v1/auth/refresh`,
-      { token: localStorage.getItem(refreshKey) },
-      { headers: { 'X-App-Brand': 'CHOP_N_CHOP' }, timeout: 30000 }
-    );
-    session.save(data.access_token, data.refresh_token);
-  };
 
   client.interceptors.response.use(
     (response) => response,
@@ -270,15 +311,10 @@ function createPortalClient(portal: 'rider' | 'hub') {
       }
       request._retry = true;
       try {
-        refreshing ??= refresh().finally(() => { refreshing = null; });
-        await refreshing;
+        await renew(String(request.headers.Authorization ?? '').replace('Bearer ', ''));
       } catch (refreshError) {
-        // Without a connection the session may still be good; only a refusal ends it
-        if (axios.isAxiosError(refreshError) && refreshError.response) {
-          session.clear();
-          window.location.href = `/${portal}/login`;
-        }
-        return Promise.reject(error);
+        // Only an ended session means "sign in again"
+        return Promise.reject(session.exists() ? refreshError : error);
       }
       return client(request);
     }
@@ -287,5 +323,9 @@ function createPortalClient(portal: 'rider' | 'hub') {
   return { client, session };
 }
 
-export const { client: riderApiClient, session: riderSession } = createPortalClient('rider');
-export const { client: hubApiClient, session: hubSession } = createPortalClient('hub');
+const toLogin = (portal: string) => () => { window.location.href = `/${portal}/login`; };
+
+export const { client: riderApiClient, session: riderSession } =
+  createPortalClient({ accessKey: 'rider_access_token', refreshKey: 'rider_refresh_token', onExpired: toLogin('rider') });
+export const { client: hubApiClient, session: hubSession } =
+  createPortalClient({ accessKey: 'hub_access_token', refreshKey: 'hub_refresh_token', onExpired: toLogin('hub') });

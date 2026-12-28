@@ -11,7 +11,7 @@ import { dropWindowService } from "@/services/admin/dropWindow.service";
 import { formatTime, lagosToday } from "@/services/customer/menu.service";
 import { DropWindowResponse } from "@/types/admin";
 import { DeliveryTimes } from "./DeliveryTimes";
-import { windowLabel, windowStatus } from "./drop-window-labels";
+import { orderDays, orderPeriod, windowLabel, windowStatus } from "./drop-window-labels";
 import { EditDropWindowModal } from "./EditDropWindowModal";
 import { WindowActions, type WindowAction } from "./WindowActions";
 
@@ -157,7 +157,10 @@ export default function UpdateDropWindowTab() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-4 text-gray-500 dark:text-gray-400">{w.activeDate || "N/A"}</td>
+                      <td className="px-4 py-4 text-gray-500 dark:text-gray-400">
+                        {w.activeDate || "N/A"}
+                        {orderDays(w) && <span className="block text-xs">{orderDays(w)}</span>}
+                      </td>
                       <td className="px-4 py-4 text-gray-700 dark:text-gray-300">{formatTime(w.startTime)}</td>
                       <td className="px-4 py-4 text-gray-700 dark:text-gray-300">{formatTime(w.endTime)}</td>
                       <td className="px-4 py-4 text-center">{statusBadge(windowStatus(w))}</td>
@@ -187,7 +190,8 @@ export default function UpdateDropWindowTab() {
                       <span className="text-gray-400 text-sm mr-1">#{idx + 1}</span>
                       {windowLabel(w)}
                     </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{w.activeDate || "N/A"}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{w.activeDate || "N/A"}</p>
+                    {orderDays(w) && <p className="text-xs text-gray-500 dark:text-gray-400">{orderDays(w)}</p>}
                   </div>
                   {statusBadge(windowStatus(w))}
                 </div>
@@ -206,7 +210,7 @@ export default function UpdateDropWindowTab() {
       {openWindow && open?.action === "view" && (
         <Modal isOpen onClose={() => setOpen(null)} title={windowLabel(openWindow)}>
           <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
-            Orders on {openWindow.activeDate}, {formatTime(openWindow.startTime)} - {formatTime(openWindow.endTime)}
+            {orderPeriod(openWindow)}
           </p>
           <div className="space-y-6">{openWindow.dropMenus.map((menu) => <DeliveryTimes key={menu.id} menu={menu} />)}</div>
         </Modal>

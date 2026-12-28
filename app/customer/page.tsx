@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
+import { customerSession } from "@/lib/api/customerApiClient";
 import { ArrowRight, LogIn, Sparkles } from "lucide-react";
 
 export default function CustomerWelcomePage() {
@@ -10,7 +12,7 @@ export default function CustomerWelcomePage() {
 
   useEffect(() => {
     // Guests can browse; send authenticated users straight to home.
-    if (localStorage.getItem("chopnchop_token") || localStorage.getItem("chopnchop_session") === "active") {
+    if (customerSession.exists()) {
       router.replace("/customer/home");
     }
   }, [router]);
@@ -543,8 +545,9 @@ export default function CustomerWelcomePage() {
               text-orange-50/55
             "
           >
-            By continuing, you agree to ChopnChop&apos;s
-            Terms &amp; Conditions and Privacy Policy.
+            By continuing, you agree to ChopnChop&apos;s{" "}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-white">Terms &amp; Conditions</Link> and{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-white">Privacy Policy</Link>.
           </p>
         </div>
       </section>

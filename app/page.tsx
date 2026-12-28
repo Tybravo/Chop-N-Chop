@@ -5,6 +5,7 @@ import { CartSidebar } from '@/components/CartSidebar';
 import DownloadFloatingButton from '@/components/customer/DownloadFloatingButton';
 import Hero from '@/components/landing/Hero';
 import HowItWorks from '@/components/landing/HowItWorks';
+import WorkWithUs from '@/components/landing/WorkWithUs';
 import Faq from '@/components/landing/Faq';
 import ContactUs from '@/components/landing/ContactUs';
 import Footer from '@/components/landing/Footer';
@@ -17,6 +18,7 @@ export default function Home() {
       <main className="flex-grow flex flex-col pt-[72px] md:pt-[90px]">
         <Hero />
         <HowItWorks />
+        <WorkWithUs />
         
         {/* --- SHARED BACKGROUND SECTION FOR FAQ & CONTACT --- */}
         <div className="relative w-full bg-[#FFF7F5] dark:bg-gray-950 overflow-hidden">

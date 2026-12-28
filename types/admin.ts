@@ -271,6 +271,12 @@ export const DROP_WINDOW_TYPES: DropWindowType[] = [
 export interface ConfigureDropWindowRequest {
   /** Date-only in "YYYY-MM-DD" (ISO), e.g. "2026-01-28". */
   activeDate: string;
+  /** First day customers can order, from the start time on. The active date when left out. */
+  ordersFrom?: string;
+  /** Last day customers can order, until the end time. The active date when left out. */
+  ordersUntil?: string;
+  /** 24-hour "HH:mm:ss" on the active date. Two hours after ordering closes when left out. */
+  vendorsArriveBy?: string;
   /** The meal windows the admin selected via the chip selector. */
   mealWindows: DropWindowType[];
   /** 24-hour "HH:mm:ss" (converted from 12-hour AM/PM UI). */
@@ -307,6 +313,9 @@ export interface NewDeliveryTime {
 export interface DropWindowResponse {
   id: string;
   activeDate: string;
+  /** Missing while the backend is still an older version. */
+  ordersFrom?: string | null;
+  ordersUntil?: string | null;
   /** 24-hour "HH:mm:ss" from the backend. */
   startTime: string;
   /** 24-hour "HH:mm:ss" from the backend. */

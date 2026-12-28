@@ -10,7 +10,7 @@ import { Notice } from "@/components/rider/common/Notice";
 import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
 import { useAction } from "@/hooks/useAction";
 import { VEHICLES } from "@/lib/rider-labels";
-import { toInternationalPhone } from "@/services/customer/checkout.service";
+import { toInternationalPhone } from "@/lib/phone";
 import { authService, pendingEmail } from "@/services/rider/auth.service";
 import { VehicleType } from "@/types/rider";
 

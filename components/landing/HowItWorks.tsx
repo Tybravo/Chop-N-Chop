@@ -22,7 +22,7 @@ const steps = [
   {
     id: 1,
     title: "Step 1: You Order",
-    description: "Choose your meals and pay before time",
+    description: "Choose your meals and pay before the drop closes",
     image: "/Lady-at-table-with-phone.png",
     imageAlt: "Woman ordering on phone",
     hasFeatures: false,
@@ -30,26 +30,26 @@ const steps = [
   {
     id: 2,
     title: "Step 2: We Cook",
-    description: "Meals are prepared only after orders are confirmed",
+    description: "Kitchens start once ordering has closed, so they cook exactly what was ordered",
     image: "/Chef-stirring-pot.png",
     imageAlt: "Chef cooking food",
     hasFeatures: true,
     features: [
-      { icon: Bell, text: "Place your orders" },
-      { icon: Timer, text: "We confirm and start your food preparation." },
+      { icon: Bell, text: "Your order is placed" },
+      { icon: Timer, text: "Ordering closes and the kitchens start cooking" },
     ],
   },
   {
     id: 3,
     title: "Step 3: We Deliver",
-    description: "Riders deliver in optimised batches within a time window.",
+    description: "Riders bring all the orders in your area together, within your delivery window",
     image: "/Rider.png",
     imageAlt: "Delivery rider on motorcycle",
     hasFeatures: true,
     features: [
-      { icon: Bell, text: "Place your orders" },
-      { icon: Timer, text: "We confirm and start your food preparation." },
-      { icon: Bike, text: "The rider picks it up, and is on the way" },
+      { icon: Bell, text: "Your order is placed" },
+      { icon: Timer, text: "Ordering closes and the kitchens start cooking" },
+      { icon: Bike, text: "Your rider collects it at our hub and is on the way" },
     ],
   },
   {
@@ -139,7 +139,7 @@ export default function HowItWorks() {
         <div className="md:col-span-4 bg-[#FFF7F5] dark:bg-gray-900 rounded-[20px] p-6 md:p-10 flex flex-col relative overflow-hidden h-auto md:h-[391px]">
           <div className="relative z-20 pb-[260px] md:pb-0">
             <h3 className="text-[#FF6633] text-2xl font-semibold mb-2">Step 1: You Order</h3>
-            <p className="text-[#555F66] dark:text-gray-400 leading-tight">Choose your meals and pay before time</p>
+            <p className="text-[#555F66] dark:text-gray-400 leading-tight">Choose your meals and pay before the drop closes</p>
           </div>
           <div className="absolute bottom-0 left-0 right-0 h-[280px] z-10 pointer-events-none">
             <Image src="/Lady-at-table-with-phone.png" alt="Woman ordering on phone" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-contain object-bottom" priority />
@@ -149,10 +149,10 @@ export default function HowItWorks() {
         <div className="md:col-span-8 bg-[#FFF7F5] dark:bg-gray-900 rounded-[20px] p-6 md:p-10 flex flex-col md:flex-row relative overflow-hidden h-auto md:h-[391px]">
           <div className="w-full md:w-1/2 relative z-20 flex flex-col pb-[240px] md:pb-0">
             <h3 className="text-[#FF6633] text-2xl font-semibold mb-2">Step 2: We Cook</h3>
-            <p className="text-[#555F66] dark:text-gray-400 mb-8 max-w-sm leading-tight">Meals are prepared only after orders are confirmed</p>
+            <p className="text-[#555F66] dark:text-gray-400 mb-8 max-w-sm leading-tight">Kitchens start once ordering has closed, so they cook exactly what was ordered</p>
             <div className="flex flex-col gap-6">
-              <FeatureListItem icon={Bell} text="Place your orders" />
-              <FeatureListItem icon={Timer} text="We confirm and start your food preparation." />
+              <FeatureListItem icon={Bell} text="Your order is placed" />
+              <FeatureListItem icon={Timer} text="Ordering closes and the kitchens start cooking" />
             </div>
           </div>
           <div className="absolute bottom-0 right-0 w-full md:w-[60%] h-[250px] md:h-[110%] md:-bottom-4 z-10 pointer-events-none">
@@ -163,11 +163,11 @@ export default function HowItWorks() {
         <div className="md:col-span-8 bg-[#FFF7F5] dark:bg-gray-900 rounded-[20px] p-6 md:p-10 flex flex-col md:flex-row relative overflow-hidden h-auto md:h-[391px]">
            <div className="w-full md:w-1/2 relative z-20 flex flex-col pb-[240px] md:pb-0">
             <h3 className="text-[#FF6633] text-2xl font-semibold mb-2">Step 3: We Deliver</h3>
-            <p className="text-[#555F66] dark:text-gray-400 mb-8 max-w-sm leading-tight">Riders deliver in optimised batches within a time window.</p>
+            <p className="text-[#555F66] dark:text-gray-400 mb-8 max-w-sm leading-tight">Riders bring all the orders in your area together, within your delivery window</p>
             <div className="flex flex-col gap-5">
-              <FeatureListItem icon={Bell} text="Place your orders" />
-              <FeatureListItem icon={Timer} text="We confirm and start your food preparation." />
-              <FeatureListItem icon={Bike} text="The rider picks it up, and is on the way" />
+              <FeatureListItem icon={Bell} text="Your order is placed" />
+              <FeatureListItem icon={Timer} text="Ordering closes and the kitchens start cooking" />
+              <FeatureListItem icon={Bike} text="Your rider collects it at our hub and is on the way" />
             </div>
           </div>
           <div className="absolute bottom-0 right-0 w-full md:w-[55%] h-[250px] md:h-[110%] md:-bottom-4 z-10 pointer-events-none">

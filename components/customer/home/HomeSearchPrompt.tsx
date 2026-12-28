@@ -73,22 +73,24 @@ export default function HomeSearchPrompt({
           </button>
         </form>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1.5 pr-1 text-[11px] font-semibold text-gray-400">
-            <Sparkles className="h-3.5 w-3.5 text-[#FC6B31]" aria-hidden="true" />
-            AI Suggests:
-          </span>
-          {suggestions.map((suggestion) => (
-            <button
-              type="button"
-              key={suggestion}
-              onClick={() => navigateToExplore(suggestion)}
-              className="min-h-[32px] rounded-full border border-gray-100 bg-gray-50 px-3 text-[11px] font-semibold text-gray-600 transition-colors hover:border-[#FC6B31] hover:text-[#FC6B31] dark:border-zinc-800 dark:bg-zinc-900 dark:text-gray-300"
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
+        {suggestions.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 pr-1 text-[11px] font-semibold text-gray-400">
+              <Sparkles className="h-3.5 w-3.5 text-[#FC6B31]" aria-hidden="true" />
+              AI Suggests:
+            </span>
+            {suggestions.map((suggestion) => (
+              <button
+                type="button"
+                key={suggestion}
+                onClick={() => navigateToExplore(suggestion)}
+                className="min-h-[32px] rounded-full border border-gray-100 bg-gray-50 px-3 text-[11px] font-semibold text-gray-600 transition-colors hover:border-[#FC6B31] hover:text-[#FC6B31] dark:border-zinc-800 dark:bg-zinc-900 dark:text-gray-300"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <AIChatModal 

@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Bike, Clock, MapPin, PackageCheck } from "lucide-react";
+import { ArrowLeft, Bike, Clock, MapPin } from "lucide-react";
 import { Modal } from "@/components/Modal";
+import { OrderedMeals } from "@/components/customer/orders/OrderedMeals";
 import { OrderSteps } from "@/components/customer/orders/OrderSteps";
 import { RiderOnMap } from "@/components/customer/orders/RiderOnMap";
 import { LoadState } from "@/components/rider/common/LoadState";
@@ -94,18 +95,9 @@ function Tracking({ order, onChanged }: { order: OrderTracking; onChanged: () =>
         {!state.finished && !isUnpaid && <Fact icon={Clock} label="Delivery time" value={deliveryWindow(order)} />}
         {order.riderFirstName && <Fact icon={Bike} label="Your rider" value={order.riderFirstName} />}
         {order.deliveryAddress && <Fact icon={MapPin} label="Delivery address" value={order.deliveryAddress} />}
-        <div className="flex items-start gap-3">
-          <PackageCheck className="w-5 h-5 mt-0.5 shrink-0 text-[#FC6B31]" />
-          <ul className="min-w-0 space-y-1 text-[14px] text-gray-900 dark:text-white">
-            {order.items.map((item, index) => (
-              <li key={index}>
-                <span className="font-bold">{item.quantity} ×</span> {item.name}
-                {item.refunded && <span className="block text-[12px] text-red-600 dark:text-red-400">Not available. You got your money back.</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
       </section>
+
+      <section className={CARD}><OrderedMeals order={order} /></section>
 
       <Notice text={error} onClose={() => setError("")} />
       {order.canCancel && (

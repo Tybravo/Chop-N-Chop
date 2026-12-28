@@ -47,12 +47,12 @@ export default function Navbar() {
 
       {/* Desktop Navigation Links */}
       <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-foreground">
-        <Link href="#how-it-works" className="hover:text-[#FF6633] transition-colors">How it works</Link>
-        <Link href="/customer/drops" className="hover:text-[#FF6633] transition-colors">Today&apos;s drop</Link>
-        <Link href="#faqs" className="hover:text-[#FF6633] transition-colors">FAQs</Link>
-        <Link href="#contact-us" className="hover:text-[#FF6633] transition-colors">Contact Us</Link>
-        <Link href="/vendor/login" className="hover:text-[#FF6633] transition-colors">Vendor</Link>
-        <Link href="/rider/login" className="hover:text-[#FF6633] transition-colors">Rider</Link>
+        <Link href="/#how-it-works" className="hover:text-[#FF6633] transition-colors">How it works</Link>
+        <Link href="/customer/explore" className="hover:text-[#FF6633] transition-colors">Drops</Link>
+        <Link href="/#faqs" className="hover:text-[#FF6633] transition-colors">FAQs</Link>
+        <Link href="/#contact-us" className="hover:text-[#FF6633] transition-colors">Contact Us</Link>
+        <Link href="/vendor" className="hover:text-[#FF6633] transition-colors">For vendors</Link>
+        <Link href="/rider" className="hover:text-[#FF6633] transition-colors">For riders</Link>
       </div>
 
       {/* Right Side Actions */}
@@ -78,6 +78,8 @@ export default function Navbar() {
         {/* Mobile Menu Toggle */}
         <button 
           className="lg:hidden p-2 text-foreground hover:text-[#FF6633]"
+          aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={isMobileMenuOpen}
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         >
           {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
@@ -87,12 +89,12 @@ export default function Navbar() {
       {/* Mobile Navigation Dropdown */}
       {isMobileMenuOpen && (
         <div className="absolute top-full left-0 w-full bg-background border-b border-[#E5E7EB] dark:border-gray-800 shadow-lg flex flex-col py-6 px-6 gap-6 lg:hidden z-40">
-          <Link href="#how-it-works" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">How it works</Link>
-          <Link href="/customer/drops" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Today&apos;s drop</Link>
-          <Link href="#faqs" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">FAQs</Link>
-          <Link href="#contact-us" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Contact Us</Link>
-          <Link href="/vendor/login" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Vendor Portal</Link>
-          <Link href="/rider/login" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Rider Portal</Link>
+          <Link href="/#how-it-works" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">How it works</Link>
+          <Link href="/customer/explore" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Drops</Link>
+          <Link href="/#faqs" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">FAQs</Link>
+          <Link href="/#contact-us" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Contact Us</Link>
+          <Link href="/vendor" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">For vendors</Link>
+          <Link href="/rider" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">For riders</Link>
           <Link href="/customer/home" onClick={() => setIsMobileMenuOpen(false)} className="bg-[#FF6633] text-white px-6 py-3 rounded-lg flex items-center justify-center gap-2 shadow-sm w-full mt-2">
             <PreOrderIcon size={16} />
             <span className="font-semibold text-white tracking-[0.25px]">Order Now</span>

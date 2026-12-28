@@ -1,20 +1,14 @@
-import axios from "axios";
+import { createPortalClient } from "@/lib/axios";
 
-export const customerApiClient = axios.create({
+export const { client: customerApiClient, session: customerSession } = createPortalClient({
+  accessKey: "chopnchop_token",
+  refreshKey: "chopnchop_refresh",
+  // The session keys are from older versions
+  otherKeys: ["chopnchop_avatar", "chopnchop_session", "chopnchop-session"],
   baseURL: process.env.NEXT_PUBLIC_API_URL || "https://drive-thru-afia.onrender.com",
-  headers: {
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-    "X-App-Brand": "CHOP_N_CHOP", // Automatically applied to EVERY request
+  timeout: 0,
+  // Every page also works for guests. Checkout says so itself, to keep what was typed.
+  onExpired: () => {
+    if (!window.location.pathname.startsWith("/customer/checkout")) window.location.reload();
   },
-});
-
-customerApiClient.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("chopnchop_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
 });

@@ -111,9 +111,7 @@ export default function WalletPage() {
 
   useEffect(() => {
     const checkAuth = () => {
-      const session = localStorage.getItem("chopnchop_session");
-      const token = localStorage.getItem("chopnchop_token");
-      setIsAuthenticated(session === "active" && Boolean(token));
+      setIsAuthenticated(Boolean(localStorage.getItem("chopnchop_token")));
       setIsLoadingAuth(false);
     };
 

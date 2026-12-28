@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/app/context/ThemeContext";
-import { customerApiClient } from "@/lib/api/customerApiClient";
-import axios from "axios";
+import { useMounted } from "@/hooks/useMounted";
+import { customerSession } from "@/lib/api/customerApiClient";
+import { PinDialog } from "@/components/customer/auth/PinDialog";
 import { 
   ArrowLeft, 
   Moon, 
@@ -15,96 +16,22 @@ import {
   KeyRound, 
   ChevronRight,
   Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  X,
-  CheckCircle2,
-  Loader2
 } from "lucide-react";
 
 export default function SettingsPage() {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   
-  // Hydration safety guard
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
 
   const [smsAlerts, setSmsAlerts] = useState(true);
   const [emailDigests, setEmailDigests] = useState(true);
   const [pushNotifications, setPushNotifications] = useState(false);
   const [biometrics, setBiometrics] = useState(false);
 
-  // --- Change PIN Modal States ---
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  
-  const [currentPin, setCurrentPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  
-  const [showCurrentPin, setShowCurrentPin] = useState(false);
-  const [showNewPin, setShowNewPin] = useState(false);
-  const [showConfirmPin, setShowConfirmPin] = useState(false);
-  
-  const [pinError, setPinError] = useState("");
-  const [pinSuccess, setPinSuccess] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const isDark = isMounted && theme === "dark";
-
-  // --- Handlers ---
-  const handleChangePinSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPinError("");
-
-    if (currentPin.length !== 4 || newPin.length !== 4) {
-      setPinError("All PINs must be exactly 4 digits long.");
-      return;
-    }
-
-    if (newPin !== confirmPin) {
-      setPinError("New PINs do not match.");
-      return;
-    }
-
-    if (currentPin === newPin) {
-      setPinError("New PIN must be different from your current PIN.");
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-await customerApiClient.put("/api/v1/auth/change-pin", {
-        oldPin: currentPin,
-        newPin: newPin
-      });
-
-      setPinSuccess(true);
-      setTimeout(() => {
-        setPinSuccess(false);
-        setIsPinModalOpen(false);
-        setCurrentPin("");
-        setNewPin("");
-        setConfirmPin("");
-      }, 2000);
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response) {
-        setPinError(err.response.data?.message || err.response.data?.error || "Failed to update PIN. Please check your current PIN.");
-      } else {
-        setPinError("Network error. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleNumericInput = (val: string, setter: (val: string) => void) => {
-    setter(val.replace(/\D/g, "").slice(0, 4));
-  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 pb-32 pt-4 px-4 sm:px-6 lg:px-8 selection:bg-[#FC6B31] selection:text-white">
@@ -294,7 +221,7 @@ await customerApiClient.put("/api/v1/auth/change-pin", {
 
             {/* Change PIN Button Trigger */}
             <button 
-              onClick={() => setIsPinModalOpen(true)}
+              onClick={() => (customerSession.exists() ? setIsPinModalOpen(true) : router.push("/customer/login"))}
               className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors"
             >
               <div className="flex items-center gap-3">
@@ -302,8 +229,8 @@ await customerApiClient.put("/api/v1/auth/change-pin", {
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div className="text-left">
-                  <span className="text-sm font-bold text-gray-900 dark:text-white block">Change Security PIN</span>
-                  <span className="text-[11px] text-gray-400">Update account access PIN</span>
+                  <span className="text-sm font-bold text-gray-900 dark:text-white block">Security PIN</span>
+                  <span className="text-[11px] text-gray-400">Create or change the PIN you sign in with</span>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -314,149 +241,7 @@ await customerApiClient.put("/api/v1/auth/change-pin", {
 
       </div>
 
-      {/* CHANGE PIN MODAL */}
-      {isPinModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[32px] p-6 shadow-2xl border border-orange-100 dark:border-zinc-800 space-y-5 relative">
-            
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-orange-100 dark:bg-orange-900/40 text-[#FC6B31] flex items-center justify-center">
-                  <KeyRound className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-extrabold text-gray-900 dark:text-white">Change Security PIN</h3>
-              </div>
-              <button 
-                onClick={() => setIsPinModalOpen(false)}
-                className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {pinSuccess ? (
-              <div className="py-8 text-center space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto animate-bounce" />
-                <h4 className="text-base font-bold text-gray-900 dark:text-white">PIN Updated!</h4>
-                <p className="text-xs text-gray-500">Your security PIN has been successfully updated.</p>
-              </div>
-            ) : (
-              <form onSubmit={handleChangePinSubmit} className="space-y-4" autoComplete="off">
-                
-                {pinError && (
-                  <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs rounded-xl font-medium text-center">
-                    {pinError}
-                  </div>
-                )}
-
-                {/* Current PIN */}
-                <div className="space-y-1.5 text-left">
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300">Current PIN</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                    <input
-                      type={showCurrentPin ? "text" : "password"}
-                      name="current-pin-disable-autofill"
-                      autoComplete="new-password"
-                      inputMode="numeric" pattern="\d{4}" maxLength={4}
-                      required
-                      placeholder="••••"
-                      value={currentPin}
-                      onChange={(e) => handleNumericInput(e.target.value, setCurrentPin)}
-                      className="w-full pl-10 pr-10 py-3 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-2xl text-sm font-mono tracking-widest text-gray-900 dark:text-white outline-none focus:border-[#FC6B31]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrentPin(!showCurrentPin)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600"
-                    >
-                      {showCurrentPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* New PIN */}
-                <div className="space-y-1.5 text-left">
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300">New PIN</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                    <input
-                      type={showNewPin ? "text" : "password"}
-                      name="new-pin-disable-autofill"
-                      autoComplete="new-password"
-                      inputMode="numeric" pattern="\d{4}" maxLength={4}
-                      required
-                      placeholder="••••"
-                      value={newPin}
-                      onChange={(e) => handleNumericInput(e.target.value, setNewPin)}
-                      className="w-full pl-10 pr-10 py-3 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-2xl text-sm font-mono tracking-widest text-gray-900 dark:text-white outline-none focus:border-[#FC6B31]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPin(!showNewPin)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600"
-                    >
-                      {showNewPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Confirm New PIN */}
-                <div className="space-y-1.5 text-left">
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300">Confirm New PIN</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                    <input
-                      type={showConfirmPin ? "text" : "password"}
-                      name="confirm-pin-disable-autofill"
-                      autoComplete="new-password"
-                      inputMode="numeric" pattern="\d{4}" maxLength={4}
-                      required
-                      placeholder="••••"
-                      value={confirmPin}
-                      onChange={(e) => handleNumericInput(e.target.value, setConfirmPin)}
-                      className="w-full pl-10 pr-10 py-3 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-2xl text-sm font-mono tracking-widest text-gray-900 dark:text-white outline-none focus:border-[#FC6B31]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPin(!showConfirmPin)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600"
-                    >
-                      {showConfirmPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="pt-2 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsPinModalOpen(false)}
-                    className="flex-1 py-3 px-4 rounded-2xl border border-gray-200 dark:border-zinc-700 text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#FC6B31] text-xs font-extrabold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition-colors disabled:opacity-70"
-                  >
-                    {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Update PIN"}
-                  </button>
-                </div>
-
-              </form>
-            )}
-
-          </div>
-        </div>
-      )}
+      {isPinModalOpen && <PinDialog onClose={() => setIsPinModalOpen(false)} />}
 
     </div>
   );

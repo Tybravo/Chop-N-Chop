@@ -1,25 +1,33 @@
-import axios from "axios";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import { zoneService } from "@/services/customer/zone.service";
 import type { Orderable } from "@/store/useCartStore";
 
-const FALLBACK_IMAGE = "/hero-food-illustration.png";
-const COOKED_MEALS = "Cooked Meals";
+export const FALLBACK_IMAGE = "/hero-food-illustration.png";
+const UNKNOWN_VENDOR = "Chop n' Chop Kitchen";
+/** Vendors choose these as well, but the delivery window says it better. */
+const MEAL_TIMES = ["breakfast", "lunch", "dinner"];
 
-/** A meal or product that can be put in the cart today. */
+/** A meal or product that can be put in the cart. */
 export interface MenuMeal {
   id: string;
+  /** The same in every drop. Missing for products. */
+  dishId?: string;
   name: string;
   vendor: string;
+  vendorId?: string;
   price: number;
+  /** For the pack of each meal, on top of its price. */
+  packagingFee: number;
   image: string;
   description?: string;
   ingredients?: string;
+  servings?: number;
+  allergens: string[];
+  categories: string[];
+  rating?: number;
+  ratingCount: number;
   remaining: number;
   soldOut: boolean;
-  categoryId: string;
-  categoryName: string;
-  deliveryLabel: string;
   orderable: Orderable;
 }
 
@@ -28,6 +36,33 @@ export interface DropSlot {
   startTime: string;
   endTime: string;
   full: boolean;
+  /** Orders that still fit in. */
+  remaining: number;
+  capacity: number;
+}
+
+/** What drops and the hub's menu tell about a cooked meal. */
+interface DishDetails {
+  dishId: string | null;
+  vendorId: string | null;
+  vendorName: string | null;
+  imageUrl: string | null;
+  description: string | null;
+  ingredientsText: string | null;
+  servings: number | null;
+  allergens: string[] | null;
+  tags: string[] | null;
+}
+
+interface DropMeal extends DishDetails {
+  id: string;
+  name: string;
+  currentPrice: number;
+  packagingFee: number | null;
+  remainingQty: number;
+  soldOut: boolean;
+  rating: number | null;
+  ratingCount: number;
 }
 
 export interface Drop {
@@ -35,32 +70,25 @@ export interface Drop {
   date: string;
   category: string | null;
   openTime: string | null;
+  /** The last moment that orders are accepted. */
   closeTime: string | null;
   status: string;
-  meals: { id: string; name: string; imageUrl: string | null; currentPrice: number; remainingQty: number; soldOut: boolean }[];
+  meals: DropMeal[];
   slots: DropSlot[];
 }
 
 interface DailyMenu {
   date: string;
-  categories?: {
-    id: string;
+  dropMenuId: string | null;
+  packagingFee: number | null;
+  categories: {
     name: string;
-    products?: { id: string; name: string; price: number; soldOut: boolean; vendorName: string; remainingQuantity: number; pickupWindow: string }[];
+    products: { id: string; name: string; price: number; vendorId: string | null; vendorName: string; remainingQuantity: number }[] | null;
   }[];
-  dishes?: {
-    id: string;
-    name: string;
-    fixedPrice: number;
-    isSoldOut: boolean;
-    vendorName: string;
-    imageUrl: string | null;
-    description: string | null;
-    ingredientsText: string | null;
-    remainingQuantity: number;
-    pickupWindow: string;
-  }[];
+  dishes: (DishDetails & { id: string; name: string; fixedPrice: number; remainingQuantity: number })[];
 }
+
+type Zone = { zoneId: string; hubId?: string } | null;
 
 /** Turns "13:30:00" into "1:30 PM". */
 export function formatTime(time: string): string {
@@ -73,87 +101,107 @@ export const slotLabel = (slot: DropSlot) => `${formatTime(slot.startTime)} - ${
 /** Times without a zone from the backend are in Lagos time, whatever the customer's device is set to. */
 export const lagosTime = (value: string) => new Date(`${value}+01:00`);
 
-/** Today's date in Lagos as YYYY-MM-DD. */
-export const lagosToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
-
-function isOpen(drop: Drop): boolean {
-  const now = new Date();
-  return drop.status === "OPEN"
-    && (!drop.openTime || lagosTime(drop.openTime) <= now)
-    && (!drop.closeTime || now < lagosTime(drop.closeTime));
-}
+/** The date in Lagos as YYYY-MM-DD, today or some days from now. */
+export const lagosToday = (daysAhead = 0) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(Date.now() + daysAhead * 86_400_000));
 
 /** The backend sends a shortened ID when it doesn't know the vendor's name. */
-const vendorLabel = (name?: string) => (!name || name.startsWith("Vendor ID") ? "Chop n' Chop Kitchen" : name);
+export const vendorLabel = (name?: string | null) => (!name || name.startsWith("Vendor ID") ? UNKNOWN_VENDOR : name);
 
-/** Drops that take orders right now. */
-export async function getOpenDrops(): Promise<Drop[]> {
-  const res = await customerApiClient.get<Drop[]>("/api/v1/drops/today");
-  return (Array.isArray(res.data) ? res.data : []).filter(isOpen)
-    .map((drop) => ({ ...drop, slots: [...drop.slots].sort((a, b) => a.startTime.localeCompare(b.startTime)) }));
+const SHARED_FOR_MS = 10_000;
+let latest: { at: number; drops: Promise<Drop[]> } | null = null;
+
+/** The drops of today and the coming two weeks, earliest first. Parts of a page that ask at the same time share one answer. */
+export function getDrops(): Promise<Drop[]> {
+  if (latest && Date.now() - latest.at < SHARED_FOR_MS) return latest.drops;
+  return getLatestDrops();
 }
 
-/** Everything on sale today: the meals of the open drops, and the hub's own menu once a zone is chosen. */
-export async function getTodaysMenu(zone: { zoneId: string; hubId?: string } | null): Promise<MenuMeal[]> {
-  const [drops, menu] = await Promise.all([getOpenDrops(), getHubMenu(zone)]);
+/** For checkout, where an answer of a few seconds ago isn't good enough. */
+export function getLatestDrops(): Promise<Drop[]> {
+  const drops = loadDrops();
+  latest = { at: Date.now(), drops };
+  drops.catch(() => { latest = null; });
+  return drops;
+}
 
-  const dropMeals = drops.flatMap((drop) => drop.meals.map((meal): MenuMeal => ({
-    id: meal.id,
-    name: meal.name,
-    vendor: vendorLabel(),
-    price: meal.currentPrice,
-    image: meal.imageUrl || FALLBACK_IMAGE,
-    remaining: meal.remainingQty,
-    soldOut: meal.soldOut,
-    categoryId: "cooked-meals",
-    categoryName: COOKED_MEALS,
-    deliveryLabel: drop.slots.length > 0 ? slotLabel(drop.slots.find((slot) => !slot.full) ?? drop.slots[0]) : "Today's drop",
-    orderable: { date: drop.date, dropMenuId: drop.id },
-  })));
-  if (!menu) return dropMeals;
+async function loadDrops(): Promise<Drop[]> {
+  const [today, upcoming] = await Promise.all([
+    customerApiClient.get<Drop[]>("/api/v1/drops/today"),
+    customerApiClient.get<Drop[]>("/api/v1/drops/upcoming"),
+  ]);
+  return [...today.data, ...upcoming.data]
+    .map((drop) => ({ ...drop, slots: [...drop.slots].sort((a, b) => a.startTime.localeCompare(b.startTime)) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
 
-  const orderable = { date: menu.date, dropMenuId: null };
-  const products = (menu.categories ?? []).flatMap((category) => (category.products ?? []).map((product): MenuMeal => ({
+const fromDish = (dish: DishDetails) => ({
+  dishId: dish.dishId ?? undefined,
+  vendor: vendorLabel(dish.vendorName),
+  vendorId: dish.vendorId ?? undefined,
+  image: dish.imageUrl || FALLBACK_IMAGE,
+  description: dish.description || undefined,
+  ingredients: dish.ingredientsText || undefined,
+  servings: dish.servings ?? undefined,
+  allergens: dish.allergens ?? [],
+  categories: (dish.tags ?? []).map((tag) => tag.trim()).filter((tag) => tag && !MEAL_TIMES.includes(tag.toLowerCase())),
+});
+
+export const mealsOf = (drop: Drop): MenuMeal[] => drop.meals.map((meal) => ({
+  ...fromDish(meal),
+  id: meal.id,
+  name: meal.name,
+  price: meal.currentPrice,
+  packagingFee: meal.packagingFee ?? 0,
+  rating: meal.rating ?? undefined,
+  ratingCount: meal.ratingCount ?? 0,
+  remaining: meal.remainingQty,
+  soldOut: meal.soldOut,
+  orderable: { date: drop.date, dropMenuId: drop.id },
+}));
+
+/** What the hub of the customer's area adds to a drop. Empty as long as no area is chosen. */
+export async function getHubMeals(drop: Pick<Drop, "id" | "date">, zone: Zone): Promise<MenuMeal[]> {
+  const menu = await getHubMenu(zone, drop.date);
+  if (!menu || (menu.dropMenuId && menu.dropMenuId !== drop.id)) return [];
+
+  const orderable = { date: menu.date, dropMenuId: menu.dropMenuId ?? null };
+  const dishes = menu.dishes.map((dish): MenuMeal => ({
+    ...fromDish(dish),
+    id: dish.id,
+    name: dish.name,
+    price: dish.fixedPrice,
+    packagingFee: menu.packagingFee ?? 0,
+    ratingCount: 0,
+    remaining: dish.remainingQuantity,
+    soldOut: dish.remainingQuantity <= 0,
+    orderable,
+  }));
+  const products = menu.categories.flatMap((category) => (category.products ?? []).map((product): MenuMeal => ({
     id: product.id,
     name: product.name,
     vendor: vendorLabel(product.vendorName),
+    vendorId: product.vendorId ?? undefined,
     price: product.price,
+    packagingFee: 0,
     image: FALLBACK_IMAGE,
+    allergens: [],
+    categories: [category.name],
+    ratingCount: 0,
     remaining: product.remainingQuantity,
-    soldOut: product.soldOut || product.remainingQuantity <= 0,
-    categoryId: category.id,
-    categoryName: category.name,
-    deliveryLabel: product.pickupWindow,
+    soldOut: product.remainingQuantity <= 0,
     orderable,
   })));
-  const dishes = (menu.dishes ?? []).map((dish): MenuMeal => ({
-    id: dish.id,
-    name: dish.name,
-    vendor: vendorLabel(dish.vendorName),
-    price: dish.fixedPrice,
-    image: dish.imageUrl || FALLBACK_IMAGE,
-    description: dish.description || undefined,
-    ingredients: dish.ingredientsText || undefined,
-    remaining: dish.remainingQuantity,
-    soldOut: dish.isSoldOut || dish.remainingQuantity <= 0,
-    categoryId: "cooked-meals",
-    categoryName: COOKED_MEALS,
-    deliveryLabel: dish.pickupWindow,
-    orderable,
-  }));
-  return [...dropMeals, ...dishes, ...products];
+  return [...dishes, ...products];
 }
 
-async function getHubMenu(zone: { zoneId: string; hubId?: string } | null): Promise<DailyMenu | null> {
+/** Everything that can be ordered with one drop. */
+export const getMenu = async (drop: Drop, zone: Zone): Promise<MenuMeal[]> => [...mealsOf(drop), ...await getHubMeals(drop, zone)];
+
+async function getHubMenu(zone: Zone, date: string): Promise<DailyMenu | null> {
   if (!zone) return null;
   // Zones saved on the device before hubs were stored don't have one yet
   const hubId = zone.hubId ?? (await zoneService.getZoneById(zone.zoneId)).hubId;
   if (!hubId) return null;
-  try {
-    return (await customerApiClient.get<DailyMenu>("/api/v1/catalog/today", { params: { hubId } })).data;
-  } catch (error) {
-    // Only backends from before guests could see this menu; the drops are still shown
-    if (axios.isAxiosError(error) && error.response?.status === 401) return null;
-    throw error;
-  }
+  return (await customerApiClient.get<DailyMenu>("/api/v1/catalog/today", { params: { hubId, date } })).data;
 }

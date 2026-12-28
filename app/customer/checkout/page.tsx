@@ -3,47 +3,32 @@
 import { useCallback, useEffect, useState, Suspense } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Loader2, Tag, ChevronRight, Smartphone, Mail, Clock } from "lucide-react";
-import { useCartStore } from "@/store/useCartStore";
+import { ArrowLeft, ShieldCheck, Loader2, Tag, ChevronRight, Smartphone, Mail } from "lucide-react";
+import { orderableOf, useCartStore } from "@/store/useCartStore";
 import { useOrderContext } from "@/store/useOrderContext";
-import { customerApiClient } from "@/lib/api/customerApiClient";
-import { getOpenDrops, slotLabel, type Drop } from "@/services/customer/menu.service";
-import { toResolvedZone, zoneService, type Zone } from "@/services/customer/zone.service";
+import { WelcomeBack } from "@/components/customer/auth/WelcomeBack";
+import { customerApiClient, customerSession } from "@/lib/api/customerApiClient";
+import { formatPhone, isPhone } from "@/lib/phone";
+import { canOrder, currentWindow, toWindows, type DeliveryWindow } from "@/lib/delivery-windows";
+import { getLatestDrops } from "@/services/customer/menu.service";
+import { toResolvedZone, zoneService } from "@/services/customer/zone.service";
+import { AddressFields, type DeliveryAddress } from "@/components/customer/checkout/AddressFields";
+import { WindowBar } from "@/components/customer/delivery/WindowBar";
+import { WindowOptions } from "@/components/customer/delivery/WindowOptions";
+import { PriceLines } from "@/components/customer/PriceLines";
+import { VendorGroups } from "@/components/customer/VendorGroups";
 import {
   applyPromo, canStillBePaid, CheckoutError, errorMessage, isPaymentConfirmed, markOrderPaid, removePromo, rememberOrder, startPayment, syncCart,
   type ServerCart, type StartedPayment,
 } from "@/services/customer/checkout.service";
-import { DoorOnMap } from "@/components/customer/checkout/DoorOnMap";
-import type { Coordinates } from "@/lib/map-location";
+import { addressService } from "@/services/customer/address.service";
 import { openPaymentWindow } from "@/services/customer/paystack.service";
-import axios from "axios";
 
 const NOT_PAID = "Your payment didn't go through, so the order isn't confirmed. Your cart is still here, and you can try again.";
 const NOT_CHECKED = "We couldn't check your payment yet. If money left your account, please don't pay again: you'll get a confirmation by email once it arrives.";
+const clockTime = (moment: number) => new Date(moment).toLocaleTimeString("en-US", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit" });
 const TRANSFER_CHECKS = 24;
 const TRANSFER_CHECK_MS = 5_000;
-
-/** A drop to order from, with one of its delivery times if it has any. */
-interface DeliveryChoice {
-  key: string;
-  dropMenuId: string;
-  dropSlotId?: string;
-  label: string;
-  full: boolean;
-}
-
-function toChoices(drops: Drop[]): DeliveryChoice[] {
-  return drops.flatMap((drop): DeliveryChoice[] => drop.slots.length === 0
-    ? [{ key: drop.id, dropMenuId: drop.id, label: "Today's drop", full: false }]
-    : drop.slots.map((slot) => ({ key: slot.id, dropMenuId: drop.id, dropSlotId: slot.id, label: `Today, ${slotLabel(slot)}`, full: slot.full })));
-}
-
-/** Shows a Nigerian number as 0803 123 4567, also when it was saved as +234... */
-function formatPhone(value: string): string {
-  const digits = value.replace(/\D/g, "").replace(/^234(?=\d{10}$)/, "0").slice(0, 11);
-  if (digits.length > 7) return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
-  return digits.length > 4 ? `${digits.slice(0, 4)} ${digits.slice(4)}` : digits;
-}
 
 function Notice({ text }: { text: string }) {
   return (
@@ -57,7 +42,8 @@ function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { items: cartItems, serverCart, setServerCart, clearCart } = useCartStore();
-  const { resolvedZone, setResolvedZone, setLocation, deliveryWindow, deliveryAddress, setDeliveryAddress } = useOrderContext();
+  const { resolvedZone, setResolvedZone, deliveryWindow, setDeliveryWindow, deliveryAddress, setDeliveryAddress } = useOrderContext();
+  const orderable = orderableOf(cartItems);
 
   // ==========================================
   // 1. STATE DECLARATIONS
@@ -66,19 +52,17 @@ function CheckoutContent() {
   const [notice, setNotice] = useState<string | null>(null);
 
   // Guests can check out too; signed-in customers get their details filled in.
-  const [isGuest, setIsGuest] = useState(() => typeof window !== "undefined" ? !localStorage.getItem("chopnchop_token") : true);
+  const [isGuest, setIsGuest] = useState(() => !customerSession.exists());
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [deliveryNote, setDeliveryNote] = useState("");
-  /** Not remembered for the next order: that one may go to another address. */
-  const [door, setDoor] = useState<Coordinates | null>(null);
+  /** The door isn't remembered for the next order: that one may go to another address. */
+  const [address, setAddress] = useState<DeliveryAddress>({ address: deliveryAddress, door: null, saveAs: "" });
 
-  const [zones, setZones] = useState<Zone[]>([]);
   const [cart, setCart] = useState<ServerCart | null>(null);
-  const [choices, setChoices] = useState<DeliveryChoice[]>([]);
-  const [choiceKey, setChoiceKey] = useState<string | null>(null);
+  const [windows, setWindows] = useState<DeliveryWindow[]>([]);
   const [promoCode, setPromoCode] = useState("");
 
   const [isLoadingReview, setIsLoadingReview] = useState(false);
@@ -90,28 +74,32 @@ function CheckoutContent() {
   // ==========================================
   // 2. LOADING
   // ==========================================
-  useEffect(() => {
-    zoneService.getAllZones().then(setZones);
-
-    const fetchProfile = async () => {
-      if (!localStorage.getItem("chopnchop_token")) return;
-      try {
-        const profile = (await customerApiClient.get("/api/v1/user/profile")).data || {};
-        setPhoneNumber((prev) => prev || formatPhone(profile.phone || profile.phoneNumber || ""));
-        setEmail((prev) => prev || profile.email || "");
-        setFirstName((prev) => prev || profile.firstName || "");
-        setLastName((prev) => prev || profile.lastName || "");
-      } catch (error) {
-        // An expired login: the order would be refused, so continue as a guest
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem("chopnchop_token");
-          localStorage.removeItem("chopnchop_session");
-          setIsGuest(true);
-        }
-      }
-    };
-    fetchProfile();
+  const fillInProfile = useCallback(async () => {
+    if (!customerSession.exists()) return;
+    try {
+      const profile = (await customerApiClient.get("/api/v1/user/profile")).data || {};
+      setPhoneNumber((prev) => prev || formatPhone(profile.phone || profile.phoneNumber || ""));
+      setEmail((prev) => prev || profile.email || "");
+      setFirstName((prev) => prev || profile.firstName || "");
+      setLastName((prev) => prev || profile.lastName || "");
+    } catch {
+      // The order would be refused without a session, so it continues as a guest's
+      if (customerSession.exists()) return;
+      setIsGuest(true);
+      setNotice("You've been signed out, so this order continues without your account.");
+    }
   }, []);
+
+  useEffect(() => {
+    void fillInProfile();
+  }, [fillInProfile]);
+
+  const continueSignedIn = () => {
+    setIsGuest(false);
+    setNotice(null);
+    setServerCart(null); // The one so far belongs to a guest
+    void fillInProfile();
+  };
 
   const finishIfPaid = useCallback(async (paidReference: string): Promise<boolean> => {
     if (!(await isPaymentConfirmed(paidReference))) return false;
@@ -140,11 +128,11 @@ function CheckoutContent() {
   // ==========================================
   // 3. COMPUTED VARIABLES & HANDLERS
   // ==========================================
-  const phoneDigits = phoneNumber.replace(/\D/g, "");
-  const isValidPhone = /^0?[789]\d{9}$/.test(phoneDigits);
-  const choice = choices.find((found) => found.key === choiceKey);
+  const isValidPhone = isPhone(phoneNumber);
+  const chosenWindow = currentWindow(windows, deliveryWindow);
   const subtotal = cart?.items.reduce((sum, line) => sum + line.totalPrice, 0) ?? 0;
   const discount = cart?.discountAmount ?? 0;
+  const packaging = cart?.packagingFee ?? 0;
   const deliveryFee = resolvedZone?.deliveryFee ?? 0;
   const total = (cart?.totalAmount ?? 0) + deliveryFee;
   /** The delivery fee depends on how busy the area is, so the order can cost more than was shown. */
@@ -159,7 +147,7 @@ function CheckoutContent() {
     setNotice(null);
     if (!cartItems.length) return setNotice("Your cart is empty.");
     if (!resolvedZone) return setNotice("Please choose your delivery area.");
-    if (!deliveryAddress.trim()) return setNotice("Please enter your delivery address.");
+    if (!address.address.trim()) return setNotice("Please enter your delivery address.");
     if (isGuest && (!firstName.trim() || !lastName.trim() || !email.trim())) {
       return setNotice("Please enter your first name, last name and email to continue as a guest.");
     }
@@ -168,19 +156,21 @@ function CheckoutContent() {
     try {
       const zone = await zoneService.getZoneById(resolvedZone.zoneId);
       if (!zone.hubId) throw new CheckoutError("We don't deliver to this area at the moment.");
-      const drops = await getOpenDrops();
-      const cartDropId = cartItems.find((item) => item.orderable?.dropMenuId)?.orderable?.dropMenuId;
-      const found = toChoices(cartDropId ? drops.filter((drop) => drop.id === cartDropId) : drops);
-      if (!found.some((option) => !option.full)) {
-        throw new CheckoutError("This drop no longer takes orders. Please check today's menu for other drops.");
+      const found = toWindows(await getLatestDrops(), orderable);
+      if (!found.some(canOrder)) {
+        throw new CheckoutError("This drop no longer takes orders. Please look at the menu for other drops.");
       }
 
       updateCart(await syncCart(cartItems, zone.hubId, serverCart));
       setResolvedZone(toResolvedZone(zone));
-      setChoices(found);
-      const open = found.filter((option) => !option.full);
-      const chosenEarlier = open.find((option) => option.key === (choiceKey ?? deliveryWindow));
-      setChoiceKey(chosenEarlier?.key ?? (open.length === 1 ? open[0].key : null));
+      setWindows(found);
+      setDeliveryAddress(address.address);
+      if (address.saveAs.trim()) {
+        await addressService.add({ label: address.saveAs, address: address.address, zoneId: zone.id, location: address.door })
+          .then(() => setAddress({ ...address, saveAs: "" }))
+          // The order can go on without it
+          .catch((error) => console.error("Failed to save the address", error));
+      }
       setPayment(null);
       setView("review");
       window.scrollTo(0, 0);
@@ -238,7 +228,7 @@ function CheckoutContent() {
         setPayment(null);
         setNotice("This payment can't be opened anymore. Tap Pay to start a new one.");
       } else {
-        setNotice(result === "closed" ? "You haven't paid yet. We keep your meals for 30 minutes: tap Pay to continue." : NOT_PAID);
+        setNotice(result === "closed" ? `You haven't paid yet. We keep your meals until ${clockTime(started.payBefore)}: tap Pay to continue.` : NOT_PAID);
       }
     } catch {
       setNotice(NOT_CHECKED);
@@ -251,18 +241,18 @@ function CheckoutContent() {
     setNotice(null);
     if (payment && canStillBePaid(payment)) return pay(payment);
     if (!cart || !resolvedZone) return;
-    if (!choice) return setNotice("Please choose a delivery time.");
+    if (!chosenWindow) return setNotice("Please choose a delivery time.");
 
     setIsProcessing(true);
     try {
-      const address = deliveryAddress.trim() + (deliveryNote.trim() ? ` (${deliveryNote.trim()})` : "");
+      const fullAddress = address.address.trim() + (deliveryNote.trim() ? ` (${deliveryNote.trim()})` : "");
       const started = await startPayment({
         cart,
         zoneId: resolvedZone.zoneId,
-        dropMenuId: choice.dropMenuId,
-        dropSlotId: choice.dropSlotId,
-        address,
-        location: door ?? undefined,
+        dropMenuId: chosenWindow.drop.id,
+        dropSlotId: chosenWindow.slot?.id,
+        address: fullAddress,
+        location: address.door ?? undefined,
         phone: phoneNumber,
         guest: isGuest ? { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim() } : undefined,
       });
@@ -270,12 +260,16 @@ function CheckoutContent() {
         orderId: started.orderId,
         reference: started.reference,
         createdAt: new Date().toISOString(),
-        items: cart.items.map((line) => ({ name: line.name, quantity: line.peopleCount, price: line.totalPrice / line.peopleCount })),
+        items: cart.items.map((line) => {
+          const meal = cartItems.find((item) => item.id === line.scheduledItemId);
+          return { name: line.name, quantity: line.peopleCount, price: line.totalPrice / line.peopleCount, vendorName: meal?.vendor, dishId: meal?.dishId };
+        }),
         subtotal,
+        packaging,
         discount,
         deliveryFee: started.amount - cart.totalAmount,
         total: started.amount,
-        address,
+        address: fullAddress,
         phone: phoneNumber,
         email: email.trim(),
         isGuest,
@@ -326,45 +320,12 @@ function CheckoutContent() {
         </header>
 
         <div className="px-5 md:px-8 max-w-3xl mx-auto pt-4 space-y-6">
+          {orderable && <WindowBar within={orderable} />}
+
           {/* DELIVERY ADDRESS */}
           <div className="bg-white dark:bg-zinc-900 rounded-[28px] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 dark:border-zinc-800 space-y-4">
             <h2 className="font-bold text-[16px] text-gray-900 dark:text-white pl-1">Delivery Address</h2>
-            <div>
-              <label htmlFor="zone" className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5 ml-1">
-                Delivery Area <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="zone"
-                value={resolvedZone?.zoneId ?? ""}
-                onChange={(e) => {
-                  const zone = zones.find((found) => found.id === e.target.value);
-                  if (zone) {
-                    setResolvedZone(toResolvedZone(zone));
-                    setLocation(zone.name);
-                    setDoor(null);
-                  }
-                }}
-                className="w-full bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl px-4 py-3.5 text-[14px] text-gray-900 dark:text-white focus:outline-none focus:border-[#FC6B31] transition-colors"
-              >
-                <option value="" disabled>Choose your area</option>
-                {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5 ml-1">
-                Address <span className="text-red-500">*</span>
-              </label>
-              <input 
-                type="text" 
-                required
-                value={deliveryAddress}
-                onChange={(e) => setDeliveryAddress(e.target.value)}
-                placeholder="Enter your delivery address"
-                maxLength={150}
-                className="w-full bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl px-4 py-3.5 text-[14px] text-gray-900 dark:text-white focus:outline-none focus:border-[#FC6B31] transition-colors" 
-              />
-            </div>
-            <DoorOnMap key={resolvedZone?.zoneId} hubId={resolvedZone?.hubId} door={door} onChange={setDoor} />
+            <AddressFields key={isGuest ? "guest" : "account"} value={address} onChange={setAddress} />
             <div>
               <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5 ml-1">
                 Delivery Note <span className="text-gray-400 font-normal">(Optional)</span>
@@ -443,6 +404,7 @@ function CheckoutContent() {
                   />
                 </div>
               </div>
+              {isGuest && <WelcomeBack email={email.trim()} onSignedIn={continueSignedIn} />}
             </div>
           </div>
 
@@ -486,25 +448,13 @@ function CheckoutContent() {
       <div className="px-5 md:px-8 max-w-3xl mx-auto pt-4 space-y-6">
         <fieldset className="bg-white dark:bg-zinc-900 rounded-[28px] p-5 shadow-sm border border-gray-100 dark:border-zinc-800 space-y-2">
           <legend className="sr-only">Delivery time</legend>
-          <p className="font-bold text-[15px] text-gray-900 dark:text-white flex items-center gap-2 pb-1" aria-hidden="true">
-            <Clock className="w-4 h-4 text-[#FC6B31]" /> Delivery Time
-          </p>
-          {choices.map((option) => (
-            <label
-              key={option.key}
-              className={`flex items-center justify-between p-3 rounded-xl transition-all ${option.full ? "opacity-50" : "cursor-pointer"} ${choiceKey === option.key ? "bg-orange-50/80 dark:bg-orange-500/15" : "hover:bg-gray-50 dark:hover:bg-zinc-800"}`}
-            >
-              <span className="font-bold text-[13px] text-gray-900 dark:text-white">{option.label}{option.full && " (full)"}</span>
-              <input
-                type="radio"
-                name="delivery-time"
-                checked={choiceKey === option.key}
-                disabled={option.full || Boolean(changedPayment)}
-                onChange={() => { setChoiceKey(option.key); setPayment(null); }}
-                className="accent-[#FC6B31]"
-              />
-            </label>
-          ))}
+          <p className="font-bold text-[15px] text-gray-900 dark:text-white pb-1" aria-hidden="true">Delivery Time</p>
+          <WindowOptions
+            windows={windows}
+            selectedId={chosenWindow?.id}
+            disabled={Boolean(changedPayment)}
+            onSelect={(window) => { setDeliveryWindow(window.id); setPayment(null); }}
+          />
         </fieldset>
 
         <div className="bg-white dark:bg-zinc-900 rounded-[28px] p-4 shadow-sm border border-gray-100 dark:border-zinc-800 space-y-3">
@@ -535,38 +485,20 @@ function CheckoutContent() {
 
         <div className="pt-2 pb-12 px-2">
           <h3 className="font-bold text-[18px] text-gray-900 dark:text-white mb-4">Order Summary</h3>
-          <div className="space-y-3">
-            {cart?.items.map((line) => (
-              <div key={line.id} className="flex justify-between items-start mb-2 pb-2 border-b border-gray-100 dark:border-zinc-800/50">
-                <div className="flex items-start gap-3">
-                  <Image src={cartItems.find((item) => item.id === line.scheduledItemId)?.imageUrl || "/hero-food-illustration.png"} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" width={40} height={40} />
-                  <div>
+          <div className="space-y-5">
+            <VendorGroups items={cart?.items ?? []} vendorOf={(line) => cartItems.find((item) => item.id === line.scheduledItemId)?.vendor}>
+              {(line) => (
+                <li key={line.id} className="flex items-start justify-between gap-3">
+                  <Image src={cartItems.find((item) => item.id === line.scheduledItemId)?.imageUrl || "/hero-food-illustration.png"} alt="" className="w-10 h-10 shrink-0 rounded-lg object-cover bg-gray-100" width={40} height={40} />
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-[13px] text-gray-900 dark:text-white">{line.name}</p>
-                    <p className="text-[11px] text-gray-500">Qty: {line.peopleCount}</p>
+                    <p className="text-[12px] text-gray-500 dark:text-gray-400">Qty: {line.peopleCount}</p>
                   </div>
-                </div>
-                <span className="font-bold text-[14px] text-gray-900 dark:text-white">₦{line.totalPrice.toLocaleString()}</span>
-              </div>
-            ))}
-            <div className="flex justify-between text-[14px] text-gray-500 font-medium pt-2">
-              <span>Food Subtotal:</span>
-              <span className="font-bold text-gray-900 dark:text-white">₦{subtotal.toLocaleString()}</span>
-            </div>
-            {discount > 0 && (
-              <div className="flex justify-between text-[14px] text-emerald-600 font-medium">
-                <span>Discount:</span>
-                <span className="font-bold">-₦{discount.toLocaleString()}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-[14px] text-gray-500 font-medium">
-              <span>Delivery to {resolvedZone?.zoneName}:</span>
-              <span className="font-bold text-gray-900 dark:text-white">₦{shownFee.toLocaleString()}</span>
-            </div>
-            <div className="border-t border-gray-200 dark:border-zinc-800 my-3" />
-            <div className="flex justify-between items-center">
-              <span className="font-bold text-[16px] text-gray-900 dark:text-white">Total</span>
-              <span className="font-black text-[20px] text-gray-900 dark:text-white">₦{shownTotal.toLocaleString()}</span>
-            </div>
+                  <span className="font-bold text-[14px] text-gray-900 dark:text-white">₦{line.totalPrice.toLocaleString()}</span>
+                </li>
+              )}
+            </VendorGroups>
+            <PriceLines food={subtotal} packaging={packaging} discount={discount} deliveryLabel={`Delivery to ${resolvedZone?.zoneName}`} delivery={shownFee} total={shownTotal} />
             <p className="flex items-center gap-2 pt-3 text-[12px] text-gray-500">
               <ShieldCheck className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
               You pay right here by card, bank transfer or USSD, secured by Paystack.

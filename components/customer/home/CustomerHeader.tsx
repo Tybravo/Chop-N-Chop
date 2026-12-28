@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { MapPin, ChevronDown, Wallet, Bell, Clock } from "lucide-react";
+import { DeliveryPicker } from "@/components/customer/delivery/DeliveryPicker";
+import { useDeliveryWindows } from "@/hooks/useDeliveryWindows";
+import { windowLabel } from "@/lib/delivery-windows";
 import { useOrderContext } from "@/store/useOrderContext";
 import { useNotifications } from "@/context/NotificationContext";
 
@@ -13,25 +17,19 @@ interface CustomerHeaderProps {
   avatarUrl?: string | null;
 }
 
-const WINDOW_LABELS: Record<string, string> = {
-  'today-lunch': 'Today • 12-2 PM',
-  'today-dinner': 'Today • 6-8 PM',
-  'tomorrow-lunch': 'Tmrw • 12-2 PM',
-};
-
 export default function CustomerHeader({ 
   walletBalance, 
   isAuthenticated, 
   avatarUrl 
 }: CustomerHeaderProps) {
   const router = useRouter();
-  const { location, deliveryWindow, resetContext } = useOrderContext();
+  const location = useOrderContext((state) => state.location);
+  const { selected } = useDeliveryWindows();
+  const [isChoosing, setIsChoosing] = useState(false);
   const { unreadCount } = useNotifications();
 
   const displayLocation = location || "Select Zone";
-  const displayWindow = deliveryWindow && WINDOW_LABELS[deliveryWindow]
-    ? WINDOW_LABELS[deliveryWindow]
-    : "Select Drop Window";
+  const displayWindow = selected ? windowLabel(selected) : "Select Drop Window";
 
   if (typeof window === "undefined") {
     return <div className="h-[52px] w-full animate-pulse bg-gray-50 dark:bg-zinc-900 rounded-full md:hidden mt-2" />;
@@ -62,9 +60,7 @@ export default function CustomerHeader({
       {/* Dynamic Context Gateway Trigger */}
       <button
         type="button"
-        onClick={() => {
-          resetContext();
-        }}
+        onClick={() => setIsChoosing(true)}
         aria-label="Change delivery location and window"
         className="flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-full border border-gray-100 bg-gray-50 px-2 dark:border-zinc-800 dark:bg-zinc-900 hover:border-[#FC6B31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FC6B31]"
       >
@@ -106,6 +102,7 @@ export default function CustomerHeader({
           )}
         </button>
       </div>
+      {isChoosing && <DeliveryPicker onClose={() => setIsChoosing(false)} />}
     </header>
   );
 }

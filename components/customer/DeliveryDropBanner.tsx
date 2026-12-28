@@ -1,37 +1,9 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { getOpenDrops, slotLabel } from "@/services/customer/menu.service";
+import { orderingNote, windowLabel, type DeliveryWindow } from "@/lib/delivery-windows";
 
-export default function DeliveryDropBanner() {
-  const [timeWindow, setTimeWindow] = useState<string>("Fetching slots...");
-  const [hasDrops, setHasDrops] = useState<boolean>(true);
-
-  useEffect(() => {
-    const fetchNextDrop = async () => {
-      try {
-        const slots = (await getOpenDrops()).flatMap((drop) => drop.slots);
-
-        if (slots.length > 0) {
-          // The first slot with room left, or else the first one
-          const windowStr = slotLabel(slots.find((slot) => !slot.full) ?? slots[0]);
-          setTimeWindow(windowStr);
-        } else {
-          setTimeWindow("No more drops today");
-          setHasDrops(false);
-        }
-      } catch (error) {
-        console.error("Failed to fetch drop banner data:", error);
-        setTimeWindow("Check available drops"); // Graceful fallback on error
-      }
-    };
-
-    fetchNextDrop();
-  }, []);
-
+export default function DeliveryDropBanner({ window, next, isLoading }: { window: DeliveryWindow | null; next: string; isLoading: boolean }) {
   return (
     <div 
       // Fixed height of 92px exactly as in Figma, no shrinking allowed
@@ -44,18 +16,18 @@ export default function DeliveryDropBanner() {
       
       {/* Left Content Area */}
       <div className="pl-4 py-3 relative z-20 flex flex-col justify-center w-full">
-        <span className="text-[10px] font-normal opacity-90 block mb-1 whitespace-nowrap">
-          {hasDrops ? "Next Delivery Drop" : "Drop Status"}
+        <span className={`text-[11px] font-medium block mb-1 ${window ? "whitespace-nowrap" : "max-w-[230px] md:max-w-none"}`}>
+          {window ? orderingNote(window) : next || "Drop Status"}
         </span>
         
         {/* whitespace-nowrap prevents the link from ever dropping to a second line */}
         <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
           <p className="text-[13px] sm:text-[14px] font-bold tracking-tight">
-            {timeWindow}
+            {window ? windowLabel(window) : isLoading ? "Loading drops..." : "No drops open right now"}
           </p>
           
           {/* Only show the 'Order now' link if there are active drops */}
-          {hasDrops && (
+          {window && (
             <>
               {/* Vertical divider line */}
               <div className="w-[1px] h-3.5 bg-white/40 rounded-full shrink-0 mx-0.5" />
