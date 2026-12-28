@@ -10,8 +10,10 @@ export function OrderReceipt({ order, onClose }: { order: CustomerOrder; onClose
       order={{
         id: order.reference,
         date: orderDate(order.createdAt),
-        items: order.items.map((item, index) => ({ id: index, name: item.name, qty: item.quantity, price: item.price })),
-        subtotal: order.total - order.deliveryFee,
+        items: order.items.map((item, index) => ({ id: index, name: item.name, qty: item.quantity, price: item.price, vendorName: item.vendorName })),
+        subtotal: order.total - order.deliveryFee - order.packaging + order.discount,
+        packaging: order.packaging,
+        discount: order.discount,
         deliveryFee: order.deliveryFee,
         total: order.total,
         deliveryAddress: order.address,

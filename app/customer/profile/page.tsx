@@ -426,8 +426,8 @@ export default function ProfilePage() {
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div className="text-left">
-                    <span className="text-sm font-bold text-gray-900 dark:text-white block">Saved Hubs & Locations</span>
-                    <span className="text-[11px] text-gray-400">Office, Home & Drop zones</span>
+                    <span className="text-sm font-bold text-gray-900 dark:text-white block">Addresses & Hubs</span>
+                    <span className="text-[11px] text-gray-400">Home, office & pickup hubs</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -461,7 +461,7 @@ export default function ProfilePage() {
                   </div>
                   <div className="text-left">
                     <span className="text-sm font-bold text-gray-900 dark:text-white block">Favorites & Quick Reorder</span>
-                    <span className="text-[11px] text-gray-400">Saved meals and vendors</span>
+                    <span className="text-[11px] text-gray-400">Meals you ordered before</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-gray-400" />

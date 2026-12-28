@@ -2,8 +2,8 @@ import axios from "axios";
 import type { Coordinates } from "@/lib/map-location";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import { toInternationalPhone } from "@/lib/phone";
-import { lagosToday } from "@/services/customer/menu.service";
-import type { CartItemLike } from "@/store/useCartStore";
+import { lagosTime, lagosToday } from "@/services/customer/menu.service";
+import type { CartItem } from "@/store/useCartStore";
 
 /** The cart as the backend knows it. Its prices are the ones the customer pays. */
 export interface ServerCart {
@@ -13,6 +13,8 @@ export interface ServerCart {
   totalAmount: number;
   discountAmount: number | null;
   appliedPromoCode: string | null;
+  /** Already part of the total. Missing while the backend is still an older version. */
+  packagingFee?: number;
   items: { id: string; scheduledItemId: string; name: string; peopleCount: number; unitPrice: number; totalPrice: number }[];
 }
 
@@ -35,7 +37,17 @@ export interface StartedPayment {
   amount: number;
   /** Opens the payment window for this order. */
   accessCode: string;
-  startedAt: number;
+  /** The server cancels the order after this moment and refunds later payments. */
+  payBefore: number;
+}
+
+/** A meal of an order as kept on the device. Orders from before vendors were shown lack the last two. */
+export interface PlacedItem {
+  name: string;
+  quantity: number;
+  price: number;
+  vendorName?: string;
+  dishId?: string;
 }
 
 /** What the confirmation page shows. Kept on the device, since guests can't load their order from an account. */
@@ -43,8 +55,10 @@ export interface PlacedOrder {
   orderId: string;
   reference: string;
   createdAt: string;
-  items: { name: string; quantity: number; price: number }[];
+  items: PlacedItem[];
   subtotal: number;
+  /** Missing on orders from before it existed. */
+  packaging?: number;
   discount: number;
   deliveryFee: number;
   total: number;
@@ -61,7 +75,8 @@ export interface GuestOrder {
   totalAmount: number;
   deliveryFee: number;
   discount?: number;
-  items: { name: string; quantity: number; price: number }[];
+  packaging?: number;
+  items: PlacedItem[];
   status: string;
   deliveryAddress: string;
   /** Orders from before tracking existed were saved without it. */
@@ -86,7 +101,7 @@ export function errorMessage(error: unknown, fallback: string): string {
 }
 
 /** Makes the server's cart hold exactly these items. Every line is sent again, so prices are always current. */
-export async function syncCart(items: CartItemLike[], hubId: string, known: ServerCart | null): Promise<ServerCart> {
+export async function syncCart(items: CartItem[], hubId: string, known: ServerCart | null): Promise<ServerCart> {
   const unavailable = items.find((item) => !item.orderable || item.orderable.date < lagosToday());
   if (unavailable) {
     throw new CheckoutError(`${unavailable.name} is no longer available. Please remove it from your cart.`);
@@ -107,7 +122,7 @@ export async function syncCart(items: CartItemLike[], hubId: string, known: Serv
   return cart;
 }
 
-async function fillCart(items: CartItemLike[], hubId: string, date: string, start: ServerCart | null): Promise<ServerCart> {
+async function fillCart(items: CartItem[], hubId: string, date: string, start: ServerCart | null): Promise<ServerCart> {
   let cart = start;
   for (const item of items) {
     const line = cart?.items.find((found) => found.scheduledItemId === item.id);
@@ -145,7 +160,7 @@ export async function removePromo(cartId: string): Promise<ServerCart> {
   return (await customerApiClient.delete<ServerCart>(`/api/v1/carts/${cartId}/promo`)).data;
 }
 
-/** Places the order, which holds the meals for 30 minutes, and prepares its payment. */
+/** Places the order, which holds the meals until `payBefore`, and prepares its payment. */
 export async function startPayment(details: CheckoutDetails): Promise<StartedPayment> {
   const { cart, zoneId, dropMenuId, dropSlotId, address, location, guest } = details;
   const phoneNumber = toInternationalPhone(details.phone);
@@ -155,11 +170,12 @@ export async function startPayment(details: CheckoutDetails): Promise<StartedPay
     : await customerApiClient.post("/api/v1/orders",
         { cartId: cart.id, orderType: "DROP", dropMenuId, dropSlotId, deliveryAddress: address, recipientPhone: phoneNumber, zoneId, location });
   const { orderId, payment } = res.data.data;
-  return { orderId, reference: payment.transactionReference, amount: Number(payment.amount), accessCode: payment.accessCode, startedAt: Date.now() };
+  return { orderId, reference: payment.transactionReference, amount: Number(payment.amount), accessCode: payment.accessCode,
+    payBefore: payment.payBefore ? lagosTime(payment.payBefore.slice(0, 19)).getTime() : Date.now() + 30 * 60_000 };
 }
 
-/** The server gives the meals of an unpaid order free after 30 minutes. */
-export const canStillBePaid = (payment: StartedPayment) => Date.now() - payment.startedAt < 25 * 60_000;
+/** Paying takes a moment, so a payment that ends within a minute isn't opened again. */
+export const canStillBePaid = (payment: StartedPayment) => Date.now() < payment.payBefore - 60_000;
 
 /** False when the payment didn't go through. Throws when that couldn't be found out. */
 export async function isPaymentConfirmed(reference: string): Promise<boolean> {
@@ -189,6 +205,7 @@ function saveGuestOrder(order: PlacedOrder, status: string) {
     totalAmount: order.total,
     deliveryFee: order.deliveryFee,
     discount: order.discount,
+    packaging: order.packaging,
     items: order.items,
     status,
     deliveryAddress: order.address,

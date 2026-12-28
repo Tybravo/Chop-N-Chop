@@ -15,7 +15,7 @@ export function Modal({ isOpen, onClose, title, children, className, ...props }:
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-secondary/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-secondary/60 backdrop-blur-sm p-4">
       <div 
         className={cn(
           "w-full max-w-md bg-background rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] border border-secondary-light/20",

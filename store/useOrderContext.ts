@@ -15,16 +15,14 @@ export interface ResolvedZone {
 interface OrderContextState {
   // State
   location: string | null;
+  /** The ID of a delivery slot, or of a drop without slots. It may be over by now: see useDeliveryWindows. */
   deliveryWindow: string | null;
-  isGatewayComplete: boolean;
   resolvedZone: ResolvedZone | null;
   deliveryAddress: string;
 
   // Actions
   setLocation: (location: string) => void;
   setDeliveryWindow: (windowId: string) => void;
-  confirmGateway: () => void;
-  resetContext: () => void;
   setResolvedZone: (zone: ResolvedZone | null) => void;
   setDeliveryAddress: (address: string) => void;
 }
@@ -34,21 +32,11 @@ export const useOrderContext = create<OrderContextState>()(
     (set) => ({
       location: null,
       deliveryWindow: null,
-      isGatewayComplete: false,
       resolvedZone: null,
       deliveryAddress: '',
 
       setLocation: (location) => set({ location }),
       setDeliveryWindow: (windowId) => set({ deliveryWindow: windowId }),
-      
-      confirmGateway: () => set({ isGatewayComplete: true }),
-      
-      resetContext: () => set({ 
-        location: null, 
-        deliveryWindow: null, 
-        isGatewayComplete: false,
-        resolvedZone: null,
-      }),
       setResolvedZone: (zone) => set({ resolvedZone: zone }),
       setDeliveryAddress: (deliveryAddress) => set({ deliveryAddress }),
     }),

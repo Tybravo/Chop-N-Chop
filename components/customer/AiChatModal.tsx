@@ -4,8 +4,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { X, Send, Sparkles, Plus, Check } from "lucide-react";
 import Image from "next/image";
 import { useCartStore } from "@/store/useCartStore";
-import { useOrderContext } from "@/store/useOrderContext";
-import { getTodaysMenu, type MenuMeal } from "@/services/customer/menu.service";
+import type { MenuMeal } from "@/services/customer/menu.service";
+import { getCurrentMenu } from "@/services/customer/reorder.service";
 
 interface Message {
   id: string;
@@ -38,8 +38,7 @@ export default function AIChatModal({ isOpen, onClose, initialQuery = "" }: AICh
   const initialQuerySentRef = useRef(false);
   
   // Cart store hook
-  const addToCart = useCartStore((state) => state.addToCart);
-  const resolvedZone = useOrderContext((state) => state.resolvedZone);
+  const addMeals = useCartStore((state) => state.addMeals);
 
   const handleSendMessage = useCallback(async (textToSend: string) => {
     if (!textToSend.trim()) return;
@@ -50,35 +49,25 @@ export default function AIChatModal({ isOpen, onClose, initialQuery = "" }: AICh
     setIsTyping(true);
 
     try {
-      const menu = (await getTodaysMenu(resolvedZone)).filter((meal) => !meal.soldOut);
+      const menu = (await getCurrentMenu()).filter((meal) => !meal.soldOut);
       const words = textToSend.toLowerCase().split(/\W+/).filter((word) => word.length > 2);
       const match = menu.find((meal) => words.some((word) => meal.name.toLowerCase().includes(word)));
       const meal = match ?? menu[0];
       const text = match
-        ? "I found this on today's menu. Want me to add it to your cart?"
+        ? "I found this on the menu for your delivery time. Want me to add it to your cart?"
         : meal
-          ? "I couldn't find that on today's menu, but this is available. Want me to add it to your cart?"
+          ? "I couldn't find that on the menu for your delivery time, but this is available. Want me to add it to your cart?"
           : "There are no meals on sale right now. Please check back when the next drop opens.";
       setMessages((prev) => [...prev, { id: crypto.randomUUID(), sender: "ai", text, suggestionCard: meal }]);
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), sender: "ai", text: "I couldn't load today's menu. Please try again in a moment." }]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), sender: "ai", text: "I couldn't load the menu. Please try again in a moment." }]);
     } finally {
       setIsTyping(false);
     }
-  }, [resolvedZone]);
+  }, []);
 
   const handleAddToCart = (card: NonNullable<Message["suggestionCard"]>) => {
-    const added = addToCart({
-      id: card.id,
-      name: card.name,
-      desc: `${card.vendor} • Standard`,
-      description: `${card.vendor} • Standard`, 
-      price: card.price,
-      image: card.image,
-      imageUrl: card.image,
-      quantity: 1,
-      orderable: card.orderable,
-    });
+    const added = addMeals([{ meal: card, quantity: 1 }]);
     if (!added) return;
 
     setAddedItemIds((prev) => ({ ...prev, [card.id]: true }));

@@ -32,6 +32,10 @@ import {
   Trash2,
   Heart,
 } from "lucide-react";
+import { AddressBook } from "@/components/customer/address/AddressBook";
+import { HubList } from "@/components/customer/address/HubList";
+import { FavoriteMeals } from "@/components/customer/meals/FavoriteMeals";
+import { OrderAgain } from "@/components/customer/orders/OrderAgain";
 import { trackingPath } from "@/components/customer/orders/OrderCard";
 import { StatusChip } from "@/components/rider/common/StatusChip";
 import { mealsLabel, naira, orderDate, orderState } from "@/lib/order-labels";
@@ -78,16 +82,10 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   const [fetchingOrders, setFetchingOrders] = useState(false);
   const [ordersError, setOrdersError] = useState("");
 
-  // Hubs / Promos / Favorites (live)
-  const [hubs, setHubs] = useState<Record<string, unknown>[]>([]);
-  const [fetchingHubs, setFetchingHubs] = useState(false);
-  const [hubsError, setHubsError] = useState("");
   const [promoCode, setPromoCode] = useState("");
   const [promoStatus, setPromoStatus] = useState<"idle" | "applying" | "applied" | "error">("idle");
   const [promoMsg, setPromoMsg] = useState("");
   const [appliedPromo, setAppliedPromo] = useState("");
-  const [favorites, setFavorites] = useState<Record<string, unknown>[]>([]);
-  const [fetchingFavorites, setFetchingFavorites] = useState(false);
   const [newVehicle, setNewVehicle] = useState({ plateNumber: "", model: "", color: "" });
   const [submittingVehicle, setSubmittingVehicle] = useState(false);
   const [deletingVehicleId, setDeletingVehicleId] = useState<string | null>(null);
@@ -243,41 +241,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
     }
   };
 
-  useEffect(() => {
-    if (activeTab !== "locations") return;
-    (async () => {
-      setFetchingHubs(true); setHubsError("");
-      try {
-        const res = await customerApiClient.get("/api/v1/hubs/active");
-        const data = res.data?.data || res.data || [];
-        setHubs(Array.isArray(data) ? data : []);
-      } catch { setHubs([]); setHubsError("Unable to load hubs right now."); }
-      finally { setFetchingHubs(false); }
-    })();
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (activeTab !== "favorites") return;
-    (async () => {
-      setFetchingFavorites(true);
-      try {
-        const token = localStorage.getItem("chopnchop_token");
-        if (!token) { setFavorites([]); return; }
-        const res = await customerApiClient.get("/api/v1/orders/mine", { params: { page: 0, size: 20 } });
-        const orders = res.data?.content || res.data || [];
-        const seen = new Set<string>(); const meals: Record<string, unknown>[] = [];
-        (Array.isArray(orders) ? orders : []).forEach((o: unknown) => { const oo = o as Record<string,unknown>; (Array.isArray(oo.items) ? oo.items : []).forEach((it: unknown) => { const ii = it as Record<string,unknown>;
-          const id = String(ii.productId || ii.dishId || ii.id || ii.name || "");
-          if (!id || seen.has(id)) return; seen.add(id);
-          meals.push({ id, name: ii.name || "Meal", vendor: ii.vendorName || "Vendor", price: ii.unitPrice || ii.totalPrice || 0 });
-        });
-        });
-        setFavorites(meals.slice(0, 12));
-      } catch { setFavorites([]); }
-      finally { setFetchingFavorites(false); }
-    })();
-  }, [activeTab]);
-
   const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = promoCode.trim().toUpperCase();
@@ -385,7 +348,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
                 { id: "orders", label: "Order History", icon: FileText },
                 { id: "wallet", label: "Wallet & Transactions", icon: Wallet },
                 { id: "promos", label: "Promos & Rewards", icon: Ticket },
-                { id: "locations", label: "Hub Management", icon: MapPin },
+                { id: "locations", label: "Addresses & Hubs", icon: MapPin },
                 { id: "vehicles", label: "Drive-Thru Vehicles", icon: Car },
                 { id: "favorites", label: "Favorites & Quick Reorder", icon: Heart },
                 { id: "settings", label: "App Settings & Security", icon: Settings },
@@ -468,7 +431,10 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
                           <td className="p-4 font-bold text-gray-900 dark:text-white">{naira(order.total)}</td>
                           <td className="p-4"><StatusChip {...orderState(order.status)} /></td>
                           <td className="p-4">
-                            <Link href={trackingPath(order.id)} className="text-xs font-bold text-[#FC6B31] hover:underline">Details</Link>
+                            <div className="flex gap-4">
+                              <Link href={trackingPath(order.id)} className="text-xs font-bold text-[#FC6B31] hover:underline">Details</Link>
+                              {orderState(order.status).finished && <OrderAgain meals={order.items} className="text-xs font-bold text-[#FC6B31] whitespace-nowrap hover:underline disabled:opacity-60" />}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -529,40 +495,15 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
           )}
 
           {activeTab === "locations" && (
-            <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
-              <div>
-                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Saved Hubs & Locations</h2>
-                <p className="text-xs text-gray-500 mt-1">Active pickup hubs</p>
-              </div>
-              {fetchingHubs ? (
-                <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-[#FC6B31]" /></div>
-              ) : hubsError ? (
-                <div role="status" className="rounded-[24px] border border-dashed border-gray-200 p-10 text-center dark:border-zinc-800">
-                  <MapPin className="mx-auto mb-3 h-8 w-8 text-gray-300 dark:text-zinc-700" />
-                  <p className="text-[13px] text-gray-500">{hubsError}</p>
-                </div>
-              ) : hubs.length === 0 ? (
-                <div role="status" className="rounded-[24px] border border-dashed border-gray-200 p-10 text-center dark:border-zinc-800">
-                  <MapPin className="mx-auto mb-3 h-8 w-8 text-gray-300 dark:text-zinc-700" />
-                  <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">No active hubs</h4>
-                  <p className="mt-1 text-[13px] text-gray-500">Available pickup hubs will appear here when they&apos;re live.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {hubs.map((hub: unknown) => (
-                    <div key={String((hub as Record<string,unknown>).id)} className="flex items-start gap-4 rounded-2xl border border-gray-100 bg-gray-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FC6B31]/10 text-[#FC6B31]"><MapPin className="h-5 w-5" /></div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">{String((hub as Record<string,unknown>).name || "Hub")}</h4>
-                          {Boolean((hub as Record<string,unknown>).status) && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-600 dark:bg-emerald-950/30">{String((hub as Record<string,unknown>).status)}</span>}
-                        </div>
-                        <p className="mt-0.5 text-[13px] text-gray-500">{[(hub as Record<string,unknown>).address, (hub as Record<string,unknown>).city, (hub as Record<string,unknown>).state].filter(Boolean).join(", ") || "Address unavailable"}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-8">
+              <section className="space-y-4">
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Your addresses</h2>
+                <AddressBook />
+              </section>
+              <section className="space-y-4">
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Our hubs</h2>
+                <HubList />
+              </section>
             </div>
           )}
 
@@ -617,33 +558,8 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
 
           {activeTab === "favorites" && (
             <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
-              <div>
-                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Favorites & Quick Reorder</h2>
-                <p className="text-xs text-gray-500 mt-1">Based on your recent orders</p>
-              </div>
-              {fetchingFavorites ? (
-                <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-[#FC6B31]" /></div>
-              ) : favorites.length === 0 ? (
-                <div role="status" className="rounded-[24px] border border-dashed border-gray-200 p-10 text-center dark:border-zinc-800">
-                  <Heart className="mx-auto mb-3 h-8 w-8 text-gray-300 dark:text-zinc-700" />
-                  <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">No favorites or quick reorders yet</h4>
-                  <p className="mt-1 text-[13px] text-gray-500">Meals from your past orders will appear here for quick reordering.</p>
-                  <button type="button" onClick={() => router.push("/customer/explore")} className="mt-4 rounded-full bg-[#FC6B31] px-4 py-2.5 text-[13px] font-bold text-white">Browse meals</button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {favorites.map((m: unknown) => (
-                    <button key={String((m as Record<string,unknown>).id)} type="button" onClick={() => router.push("/customer/explore")}
-                      className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/50 p-4 text-left hover:bg-gray-50 dark:border-zinc-800 dark:bg-zinc-800/30">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-500 dark:bg-red-950/20"><Heart className="h-4 w-4" /></div>
-                      <div className="min-w-0">
-                        <h4 className="text-[14px] font-bold text-gray-900 dark:text-white truncate">{String((m as Record<string,unknown>).name)}</h4>
-                        <p className="text-[12px] text-gray-500 truncate">{String((m as Record<string,unknown>).vendor)} • ₦{Number((m as Record<string,unknown>).price || 0).toLocaleString()}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Favorites & Quick Reorder</h2>
+              <FavoriteMeals />
             </div>
           )}
 

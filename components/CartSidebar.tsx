@@ -141,7 +141,7 @@ export function CartSidebar() {
                         <button 
                           className="px-2 py-1 text-foreground/60 hover:text-foreground hover:bg-secondary-light/10 transition-colors rounded-r-lg disabled:opacity-50"
                           onClick={() => { updateQuantity(String(item.id), item.quantity + 1); if (pendingDelete === String(item.id)) setPendingDelete(null); }}
-                          disabled={item.quantity >= (item.stock ?? Infinity)}
+                          disabled={item.quantity >= (item.remaining ?? Infinity)}
                           aria-label="Increase quantity"
                         >
                           <Plus size={14} />

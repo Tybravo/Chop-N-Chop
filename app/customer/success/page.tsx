@@ -125,8 +125,10 @@ function SuccessContent() {
           order={{
             id: progress?.reference ?? order.orderId,
             date: orderDate(new Date(order.createdAt)),
-            items: order.items.map((item, index) => ({ id: index, name: item.name, qty: item.quantity, price: item.price })),
-            subtotal: order.subtotal - order.discount,
+            items: order.items.map((item, index) => ({ id: index, name: item.name, qty: item.quantity, price: item.price, vendorName: item.vendorName })),
+            subtotal: order.subtotal,
+            packaging: order.packaging,
+            discount: order.discount,
             deliveryFee: order.deliveryFee,
             total: order.total,
             deliveryAddress: order.address,

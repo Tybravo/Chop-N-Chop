@@ -4,7 +4,7 @@ import { customerApiClient, customerSession } from "@/lib/api/customerApiClient"
 import { toInternationalPhone } from "@/lib/phone";
 import { formatApiError } from "@/lib/format-error";
 import { orderState } from "@/lib/order-labels";
-import { getGuestOrders, updateGuestOrder, type GuestOrder } from "@/services/customer/checkout.service";
+import { getGuestOrders, updateGuestOrder, type GuestOrder, type PlacedItem } from "@/services/customer/checkout.service";
 import { lagosTime } from "@/services/customer/menu.service";
 
 export interface CustomerOrder {
@@ -12,7 +12,9 @@ export interface CustomerOrder {
   reference: string;
   createdAt: Date;
   status: string;
-  items: { name: string; quantity: number; price: number }[];
+  items: PlacedItem[];
+  /** Part of the total, next to the meals. */
+  packaging: number;
   discount: number;
   deliveryFee: number;
   total: number;
@@ -41,7 +43,18 @@ export interface OrderTracking {
   stopsBefore?: number;
   canCancel: boolean;
   cancelUntil: string | null;
-  items: { name: string; quantity: number; refunded: boolean }[];
+  items: {
+    name: string;
+    quantity: number;
+    refunded: boolean;
+    // Missing while the backend is still an older version
+    id?: string;
+    vendorName?: string | null;
+    /** Null when the order doesn't go through a hub. */
+    atHub?: boolean | null;
+    canRate?: boolean;
+    stars?: number | null;
+  }[];
 }
 
 interface ServerOrder {
@@ -49,11 +62,12 @@ interface ServerOrder {
   status: string;
   totalAmount: number;
   createdAt: string;
-  items: { name: string; peopleCount: number; totalPrice: number }[];
+  items: { name: string; peopleCount: number; totalPrice: number; vendorName?: string | null; dishId?: string | null }[];
   // Missing while the backend is still an older version
   reference?: string;
   deliveryFee?: number | null;
   discountAmount?: number | null;
+  packagingFee?: number | null;
   deliveryAddress?: string | null;
 }
 
@@ -80,6 +94,7 @@ async function ask<T>(request: Promise<{ data: T }>, fallback: string): Promise<
 function fromServer(order: ServerOrder): CustomerOrder {
   const meals = order.items.reduce((sum, item) => sum + item.totalPrice, 0);
   const discount = order.discountAmount ?? 0;
+  const packaging = order.packagingFee ?? 0;
   return {
     id: order.id,
     reference: order.reference ?? referenceOf(order.id),
@@ -87,10 +102,14 @@ function fromServer(order: ServerOrder): CustomerOrder {
     status: order.status,
     items: order.items.map((item) => {
       const quantity = item.peopleCount || 1;
-      return { name: item.name, quantity, price: item.totalPrice / quantity };
+      return {
+        name: item.name, quantity, price: item.totalPrice / quantity,
+        vendorName: item.vendorName ?? undefined, dishId: item.dishId ?? undefined,
+      };
     }),
+    packaging,
     discount,
-    deliveryFee: order.deliveryFee ?? Math.max(0, order.totalAmount - meals + discount),
+    deliveryFee: order.deliveryFee ?? Math.max(0, order.totalAmount - meals - packaging + discount),
     total: order.totalAmount,
     address: order.deliveryAddress ?? "",
   };
@@ -102,6 +121,7 @@ const fromDevice = (order: GuestOrder): CustomerOrder => ({
   createdAt: new Date(order.createdAt),
   status: order.status,
   items: order.items,
+  packaging: order.packaging ?? 0,
   discount: order.discount ?? 0,
   deliveryFee: order.deliveryFee,
   total: order.totalAmount,
@@ -149,6 +169,13 @@ export const orderService = {
 
   cancel: async (orderId: string): Promise<void> => {
     await ask(customerApiClient.patch(`/api/v1/orders/${orderId}/cancel`), "We couldn't cancel this order. Please try again.");
+  },
+
+  rate: async (orderId: string, itemId: string, stars: number): Promise<void> => {
+    const phone = getGuestOrders().find((order) => order.id === orderId)?.phone;
+    await ask(phone
+      ? customerApiClient.post("/api/v1/ratings/guest", { orderId, itemId, stars, phoneNumber: toInternationalPhone(phone) })
+      : customerApiClient.post("/api/v1/ratings", { orderId, itemId, stars }), "We couldn't save your rating. Please try again.");
   },
 
   /** The latest paid order that is still on its way to the customer. */

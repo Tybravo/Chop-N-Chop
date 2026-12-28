@@ -1,134 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { X, Heart, Share2, Minus, Plus } from "lucide-react";
 import Image from "next/image";
-import { useCartStore, type Orderable } from "@/store/useCartStore";
-interface MealDetailsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  meal: { 
-    id?: string | number;
-    name: string; 
-    vendor: string; 
-    originalPrice: number; 
-    discountedPrice: number; 
-    image: string;
-    description?: string;
-    ingredients?: string;
-    orderable?: Orderable;
-  } | null;
-}
+import { X } from "lucide-react";
+import { AddToCart } from "@/components/customer/meals/AddToCart";
+import { FavoriteButton } from "@/components/customer/meals/FavoriteButton";
+import { MealInfo } from "@/components/customer/meals/MealInfo";
+import { ShareMeal } from "@/components/customer/meals/ShareMeal";
+import type { MenuMeal } from "@/services/customer/menu.service";
 
-export default function MealDetailsModal({ isOpen, onClose, meal }: MealDetailsModalProps) {
-  const [quantity, setQuantity] = useState(1);
-  const addToCart = useCartStore((state) => state.addToCart);
-
-  useEffect(() => {
-    if (!isOpen) {
-      // Use a micro-task to avoid synchronous setState warning
-      const timeoutId = setTimeout(() => setQuantity(1), 0);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isOpen]);
-
-  if (!isOpen || !meal) return null;
-
-  const handleAddToCart = () => {
-    // Add item the specified number of times (or you can adjust your store to accept quantity increments)
-    for (let i = 0; i < quantity; i++) {
-      const added = addToCart({
-        id: String(meal.id),
-        name: meal.name,
-        desc: `${meal.vendor} • Custom Drop`,
-        description: `${meal.vendor} • Custom Drop`, 
-        price: meal.discountedPrice,
-        image: meal.image,
-        imageUrl: meal.image, // Added required field
-        quantity: 1,          // Added required field
-        orderable: meal.orderable,
-      });
-      if (!added) return;
-    }
-    onClose(); // Close modal after adding
-  };
-
+export default function MealDetailsModal({ meal, onClose }: { meal: MenuMeal; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[120] flex flex-col justify-end">
-      {/* Dark Overlay */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose} />
-      
-      {/* Modal Container */}
-      <div className="relative w-full max-w-md mx-auto animate-in slide-in-from-bottom-[100%] duration-300 z-10 flex flex-col h-[85vh] bg-white dark:bg-zinc-950 rounded-t-[2.5rem] overflow-hidden shadow-2xl">
-        
-        {/* --- EDGE-TO-EDGE TOP IMAGE --- */}
-        <div className="relative w-full h-[280px] shrink-0 bg-gray-100 dark:bg-zinc-900 rounded-b-[2rem] overflow-hidden">
-          <Image src={meal.image} alt={meal.name} width={800} height={280} className="w-full h-full object-cover" />
-          
-          {/* Top Actions ('X' to close, Share, Heart) */}
-          <div className="absolute top-0 left-0 right-0 p-5 flex justify-between items-start bg-gradient-to-b from-black/40 to-transparent pt-safe-offset-4">
-            <button onClick={onClose} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center text-gray-900 hover:scale-105 transition shadow-sm">
-              <X className="w-5 h-5" />
-            </button>
-            <div className="flex gap-2">
-              <button className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center text-gray-900 hover:scale-105 transition shadow-sm">
-                <Share2 className="w-4 h-4" />
-              </button>
-              <button className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center text-gray-900 hover:scale-105 transition shadow-sm">
-                <Heart className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* --- SCROLLABLE DETAILS --- */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-28 no-scrollbar">
-          
-          <div>
-            <div className="flex justify-between items-start gap-4 mb-1">
-              <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">{meal.name}</h2>
-            </div>
-          </div>
-
-          {meal.description && (
-            <div>
-              <h3 className="text-[16px] font-bold text-gray-900 dark:text-white mb-2">Description</h3>
-              <p className="text-[13px] text-gray-500 leading-relaxed">{meal.description}</p>
-            </div>
-          )}
-          {meal.ingredients && (
-            <div>
-              <h3 className="text-[16px] font-bold text-gray-900 dark:text-white mb-2">What&apos;s Inside</h3>
-              <p className="text-[13px] text-gray-500 leading-relaxed">{meal.ingredients}</p>
-            </div>
-          )}
-        </div>
-
-        {/* --- FIXED BOTTOM BAR --- */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 bg-white dark:bg-zinc-950 border-t border-gray-100 dark:border-zinc-800 pb-safe-offset-4 flex gap-4">
-          
-          {/* Reduce/Add Pill */}
-          <div className="flex items-center justify-between bg-gray-100 dark:bg-zinc-900 rounded-full px-2 w-[120px] shrink-0 h-[56px]">
-            <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-gray-900 transition-colors">
-              <Minus className="w-4 h-4" strokeWidth={2.5} />
-            </button>
-            <span className="font-bold text-[15px] text-gray-900 dark:text-white">{quantity.toString().padStart(2, '0')}</span>
-            <button onClick={() => setQuantity(quantity + 1)} className="w-10 h-10 flex items-center justify-center text-[#FC6B31] transition-colors">
-              <Plus className="w-4 h-4" strokeWidth={2.5} />
-            </button>
-          </div>
-
-          {/* Add to Cart Button */}
-          <button 
-            onClick={handleAddToCart}
-            disabled={!meal.orderable}
-            className="disabled:opacity-50 disabled:cursor-not-allowed flex-1 bg-[#FC6B31] text-white font-bold rounded-full flex justify-between items-center px-6 h-[56px] hover:bg-orange-600 transition-colors active:scale-[0.98] shadow-lg shadow-orange-500/20"
-          >
-            <span>{meal.orderable ? "Add to cart" : "Not on today's menu"}</span>
-            <span>₦{(meal.discountedPrice * quantity).toLocaleString()}</span>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label={meal.name} className="relative z-10 mx-auto flex h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-t-[2.5rem] bg-white shadow-2xl animate-in slide-in-from-bottom-[100%] duration-300 dark:bg-zinc-950">
+        <div className="absolute inset-x-5 top-5 z-10 flex justify-between">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-gray-900 shadow-sm dark:bg-zinc-900/90 dark:text-white">
+            <X className="h-5 w-5" />
           </button>
+          <div className="flex gap-2">
+            <FavoriteButton meal={meal} />
+            <ShareMeal meal={meal} />
+          </div>
         </div>
-
+        <div className="flex-1 overflow-y-auto no-scrollbar">
+          <Image src={meal.image} alt="" width={800} height={260} className="h-[240px] w-full rounded-b-[2rem] bg-gray-100 object-cover dark:bg-zinc-900" />
+          <div className="p-6"><MealInfo meal={meal} title="h2" /></div>
+        </div>
+        <div className="border-t border-gray-100 p-4 dark:border-zinc-800"><AddToCart meal={meal} onAdded={onClose} /></div>
       </div>
     </div>
   );

@@ -21,6 +21,8 @@ interface OrderReceiptProps {
     date: string;
     items: ReceiptItem[];
     subtotal: number;
+    packaging?: number;
+    discount?: number;
     deliveryFee: number;
     total: number;
     vendorName?: string;
@@ -231,6 +233,18 @@ export default function OrderReceiptModal({ isOpen, onClose, order }: OrderRecei
                 <span>Subtotal</span>
                 <span className="font-medium text-gray-700 dark:text-gray-300">₦{order.subtotal.toLocaleString()}</span>
               </div>
+              {!!order.packaging && (
+                <div className="flex justify-between text-gray-400">
+                  <span>Packaging</span>
+                  <span className="font-medium text-gray-700 dark:text-gray-300">₦{order.packaging.toLocaleString()}</span>
+                </div>
+              )}
+              {!!order.discount && (
+                <div className="flex justify-between text-gray-400">
+                  <span>Discount</span>
+                  <span className="font-medium text-gray-700 dark:text-gray-300">-₦{order.discount.toLocaleString()}</span>
+                </div>
+              )}
               <div className="flex justify-between text-gray-400">
                 <span>Delivery Fee</span>
                 <span className="font-medium text-gray-700 dark:text-gray-300">₦{order.deliveryFee.toLocaleString()}</span>

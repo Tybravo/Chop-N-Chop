@@ -10,7 +10,8 @@ import {
   PERIODS,
   twelveTo24String,
 } from "@/lib/hub-time";
-import { WINDOW_LABELS } from "./drop-window-labels";
+import { lagosTime, lagosToday } from "@/services/customer/menu.service";
+import { addDays, ARRIVAL_HINT, WINDOW_LABELS } from "./drop-window-labels";
 
 type Period = (typeof PERIODS)[number];
 type DateRange = "today" | "tomorrow" | "custom";
@@ -33,6 +34,11 @@ export default function AddDropWindowTab() {
   const [selectedWindows, setSelectedWindows] = useState<DropWindowType[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>("today");
   const [customDate, setCustomDate] = useState<string>("");
+  /** Empty until the admin chooses another day than the usual one. */
+  const [chosenOrdersFrom, setChosenOrdersFrom] = useState("");
+  const [chosenOrdersUntil, setChosenOrdersUntil] = useState("");
+  /** When vendors have to be at the hub, "HH:mm" on the active date. */
+  const [arrival, setArrival] = useState("");
   const [fromHour, setFromHour] = useState("09");
   const [fromMinute, setFromMinute] = useState("00");
   const [fromPeriod, setFromPeriod] = useState<Period>("AM");
@@ -63,6 +69,15 @@ export default function AddDropWindowTab() {
     return toDateString(d);
   };
 
+  const activeDate = resolveDate();
+  const today = lagosToday();
+  const dayBefore = addDays(activeDate, -1);
+  const usualOrdersFrom = dayBefore < today ? activeDate : dayBefore;
+  const ordersFrom = chosenOrdersFrom && chosenOrdersFrom <= activeDate ? chosenOrdersFrom : usualOrdersFrom;
+  // Usually the day before, so vendors know what to cook
+  const ordersUntil = chosenOrdersUntil >= ordersFrom && chosenOrdersUntil <= activeDate ? chosenOrdersUntil
+    : ordersFrom > dayBefore ? ordersFrom : dayBefore;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
@@ -78,10 +93,23 @@ export default function AddDropWindowTab() {
     const timeFrom = twelveTo24String({ hour: fromHour, minute: fromMinute, second: "00", period: fromPeriod });
     const timeTo = twelveTo24String({ hour: toHour, minute: toMinute, second: "00", period: toPeriod });
 
+    const closes = `${ordersUntil}T${timeTo}`;
+    if (closes <= `${ordersFrom}T${timeFrom}`) {
+      setMessage({ type: "error", text: "Ordering has to close after it opens." });
+      return;
+    }
+    if (lagosTime(closes).getTime() <= Date.now()) {
+      setMessage({ type: "error", text: "Ordering would already be closed. Choose a later closing day or time." });
+      return;
+    }
+
     setLoading(true);
     try {
       await dropWindowService.configureWindow({
-        activeDate: resolveDate(),
+        activeDate,
+        ordersFrom,
+        ordersUntil,
+        vendorsArriveBy: arrival ? `${arrival}:00` : undefined,
         mealWindows: selectedWindows,
         startTime: timeFrom,
         endTime: timeTo,
@@ -100,6 +128,9 @@ export default function AddDropWindowTab() {
       setToMinute("00");
       setToPeriod("PM");
       setCustomDate("");
+      setChosenOrdersFrom("");
+      setChosenOrdersUntil("");
+      setArrival("");
     } catch (err) {
       setMessage({
         type: "error",
@@ -232,10 +263,58 @@ export default function AddDropWindowTab() {
           </div>
         </div>
 
+        {/* Days of ordering */}
+        <div className="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-2">
+          <div className="flex flex-wrap gap-4 text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label>
+              Ordering opens on
+              <input
+                type="date"
+                required
+                min={today < activeDate ? today : activeDate}
+                max={activeDate}
+                value={ordersFrom}
+                onChange={(e) => setChosenOrdersFrom(e.target.value)}
+                className={`${selectCls} mt-2 block max-w-[200px] font-normal dark:[color-scheme:dark]`}
+              />
+            </label>
+            <label>
+              Ordering closes on
+              <input
+                type="date"
+                required
+                min={ordersFrom}
+                max={activeDate}
+                value={ordersUntil}
+                onChange={(e) => setChosenOrdersUntil(e.target.value)}
+                className={`${selectCls} mt-2 block max-w-[200px] font-normal dark:[color-scheme:dark]`}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-gray-400 dark:text-gray-500">
+            Ordering opens at &quot;Time From&quot; and closes at &quot;Time To&quot; on these days.
+          </p>
+        </div>
+
+        {/* Vendor arrival */}
+        <div className="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Vendors at the hub by, on {activeDate}
+            <input
+              type="time"
+              required={ordersUntil < activeDate}
+              value={arrival}
+              onChange={(e) => setArrival(e.target.value)}
+              className={`${selectCls} mt-2 block max-w-[200px] font-normal dark:[color-scheme:dark]`}
+            />
+          </label>
+          <p className="text-xs text-gray-400 dark:text-gray-500">{ARRIVAL_HINT}</p>
+        </div>
+
         {/* Drop Off Time Period */}
         <div className="border-t border-gray-100 dark:border-gray-800 pt-2">
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-            Drop Off Time Period
+            Ordering Times
           </h3>
 
           {/* Time From */}
@@ -362,9 +441,8 @@ export default function AddDropWindowTab() {
             </p>
             <p className="text-gray-600 dark:text-gray-300">
               <span className="font-medium">{selectedWindows.map((w) => WINDOW_LABELS[w]).join(", ")}</span>{" "}
-              · {twelveTo24String({ hour: fromHour, minute: fromMinute, second: "00", period: fromPeriod })} –{" "}
-              {twelveTo24String({ hour: toHour, minute: toMinute, second: "00", period: toPeriod })} ·{" "}
-              {resolveDate()}
+              on {activeDate} · orders from {ordersFrom}, {fromHour}:{fromMinute} {fromPeriod} until {ordersUntil}, {toHour}:{toMinute} {toPeriod}
+              {arrival && ` · vendors at the hub by ${arrival}`}
             </p>
           </div>
         )}
