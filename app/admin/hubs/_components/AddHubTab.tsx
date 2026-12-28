@@ -11,6 +11,8 @@ import {
   PERIODS,
   twelveTo24String,
 } from "@/lib/hub-time";
+import { parseCoordinates } from "@/lib/hub-location";
+import { HubLocationField } from "./HubLocationField";
 
 const HOUR_RANGE = (
   <span className="text-[10px] text-gray-400 dark:text-gray-500">01–12</span>
@@ -25,6 +27,7 @@ export default function AddHubTab() {
     city: "",
     state: "",
     country: NIGERIA_COUNTRY,
+    location: "",
     openingHour: "12",
     openingMinute: "00",
     openingSecond: "00",
@@ -55,6 +58,8 @@ export default function AddHubTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const coordinates = parseCoordinates(form.location);
+    if (!coordinates) return; // The field says what is wrong
     setLoading(true);
     setMessage(null);
 
@@ -65,8 +70,7 @@ export default function AddHubTab() {
         city: form.city,
         state: form.state,
         country: form.country || NIGERIA_COUNTRY,
-        latitude: 0,
-        longitude: 0,
+        ...coordinates,
         openingTime: twelveTo24String({
           hour: form.openingHour,
           minute: form.openingMinute,
@@ -88,6 +92,7 @@ export default function AddHubTab() {
         city: "",
         state: "",
         country: NIGERIA_COUNTRY,
+        location: "",
         openingHour: "12",
         openingMinute: "00",
         openingSecond: "00",
@@ -228,6 +233,8 @@ export default function AddHubTab() {
             </select>
           </div>
         </div>
+
+        <HubLocationField value={form.location} onChange={(location) => setForm((prev) => ({ ...prev, location }))} />
 
         {/* Opening Time */}
         <div className="pt-2 border-t border-gray-100 dark:border-gray-800">

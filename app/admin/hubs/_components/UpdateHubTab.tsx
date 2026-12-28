@@ -14,6 +14,8 @@ import {
   formatTime12,
   defaultTime12,
 } from "@/lib/hub-time";
+import { locationOf, locationText, mapLink, parseCoordinates } from "@/lib/hub-location";
+import { HubLocationField } from "./HubLocationField";
 import {
   Eye,
   Edit,
@@ -39,6 +41,7 @@ interface EditForm {
   city: string;
   state: string;
   country: string;
+  location: string;
   openingHour: string;
   openingMinute: string;
   openingSecond: string;
@@ -131,6 +134,7 @@ export default function UpdateHubTab() {
       city: hub.city || "",
       state: hub.state || "",
       country: hub.country || NIGERIA_COUNTRY,
+      location: locationText(hub),
       ...fillEditTimes(hub.openingTime, hub.closingTime),
     });
   };
@@ -138,6 +142,8 @@ export default function UpdateHubTab() {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editHub || !editForm) return;
+    const coordinates = parseCoordinates(editForm.location);
+    if (!coordinates) return; // The field says what is wrong
     setSaving(true);
     setEditMessage(null);
     try {
@@ -147,8 +153,7 @@ export default function UpdateHubTab() {
         city: editForm.city,
         state: editForm.state,
         country: editForm.country || NIGERIA_COUNTRY,
-        latitude: editHub.latitude || 0,
-        longitude: editHub.longitude || 0,
+        ...coordinates,
         openingTime: twelveTo24String({
           hour: editForm.openingHour,
           minute: editForm.openingMinute,
@@ -272,6 +277,9 @@ export default function UpdateHubTab() {
     );
   }
 
+  const hubsWithoutLocation = hubs.filter((hub) => !locationOf(hub));
+  const viewLocation = viewHub && locationOf(viewHub);
+
   const selectCls =
     "w-full p-2.5 bg-gray-50 dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FC6B31] dark:text-white dark:[&>option]:bg-gray-900";
 
@@ -281,6 +289,16 @@ export default function UpdateHubTab() {
         <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-100 dark:border-red-800/30 text-sm">
           <AlertCircle className="w-5 h-5 shrink-0" />
           {error}
+        </div>
+      )}
+
+      {hubsWithoutLocation.length > 0 && (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-yellow-50 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-800/30 text-sm">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <p>
+            Riders get directions to the address only, because these hubs have no location on the map yet:{" "}
+            <strong>{hubsWithoutLocation.map((hub) => hub.name).join(", ")}</strong>. Edit them to add it.
+          </p>
         </div>
       )}
 
@@ -480,6 +498,9 @@ export default function UpdateHubTab() {
               <div>
                 <p className="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-1">Address</p>
                 <p className="text-sm text-gray-700 dark:text-gray-300">{viewHub.address || "N/A"}</p>
+                {viewLocation
+                  ? <a href={mapLink(viewLocation)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#FC6B31] hover:underline">See it on Google Maps</a>
+                  : <p className="text-sm text-yellow-700 dark:text-yellow-400">No location on the map yet</p>}
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>
@@ -611,6 +632,8 @@ export default function UpdateHubTab() {
                   </p>
                 </div>
               </div>
+
+              <HubLocationField value={editForm.location} onChange={(location) => setEditForm({ ...editForm, location })} />
 
               <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
                 <label className="text-xs font-medium text-gray-700 dark:text-gray-300 block mb-3">

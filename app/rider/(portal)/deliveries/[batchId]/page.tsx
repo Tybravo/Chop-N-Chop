@@ -74,7 +74,7 @@ export default function RiderBatchPage() {
           </h2>
           <ol className="space-y-4">
             {stops.map((stop) => (
-              <StopCard key={stop.orderId} stop={stop} isOpen={stop === current} onOpen={() => setOpenStop(stop.orderId)} busy={busy} act={act} />
+              <StopCard key={stop.orderId} stop={stop} batch={batch} isOpen={stop === current} onOpen={() => setOpenStop(stop.orderId)} busy={busy} act={act} />
             ))}
           </ol>
         </section>
