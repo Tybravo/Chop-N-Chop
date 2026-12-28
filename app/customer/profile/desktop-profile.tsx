@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { SafeAvatar } from "@/components/SafeAvatar";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { customerApiClient } from "@/lib/api/customerApiClient";
@@ -9,7 +10,6 @@ import {
   MapPin,
   Wallet,
   FileText,
-  ExternalLink,
   Car,
   Ticket,
   Settings,
@@ -35,6 +35,10 @@ import {
   Trash2,
   Heart,
 } from "lucide-react";
+import { trackingPath } from "@/components/customer/orders/OrderCard";
+import { StatusChip } from "@/components/rider/common/StatusChip";
+import { mealsLabel, naira, orderDate, orderState } from "@/lib/order-labels";
+import { orderService, type CustomerOrder } from "@/services/customer/order.service";
 import { UserProfile } from "./page";
 
 interface SavedVehicle {
@@ -82,7 +86,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   const [pinError, setPinError] = useState("");
   const [pinSuccess, setPinSuccess] = useState(false);
 
-  const [pastOrders, setPastOrders] = useState<Record<string, unknown>[]>([]);
+  const [pastOrders, setPastOrders] = useState<CustomerOrder[]>([]);
   const [fetchingOrders, setFetchingOrders] = useState(false);
   const [ordersError, setOrdersError] = useState("");
 
@@ -156,40 +160,12 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   };
 
   const fetchOrders = async () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("chopnchop_token") : null;
-    if (!token) {
-      try {
-        const guestOrders = JSON.parse(localStorage.getItem("chopnchop_guest_orders") || "[]");
-        setPastOrders(Array.isArray(guestOrders) ? guestOrders : []);
-      } catch {
-        setPastOrders([]);
-      }
-      setOrdersError("");
-      return;
-    }
     setFetchingOrders(true);
-    setOrdersError("");
     try {
-      const res = await customerApiClient.get("/api/v1/orders/mine", {
-        params: { page: 0, size: 20 },
-      });
-      const orders = res.data?.content || res.data || [];
-      setPastOrders(Array.isArray(orders) ? orders : []);
+      setPastOrders((await orderService.getOrders()).orders);
+      setOrdersError("");
     } catch (err) {
-      console.error("Failed to fetch orders", err);
-      if (axios.isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403)) {
-        try {
-          const guestOrders = JSON.parse(localStorage.getItem("chopnchop_guest_orders") || "[]");
-          setPastOrders(Array.isArray(guestOrders) ? guestOrders : []);
-        } catch {
-          setPastOrders([]);
-        }
-        setOrdersError("");
-      } else if (axios.isAxiosError(err)) {
-        setOrdersError(err.response?.data?.message || err.response?.data?.error || "Failed to load orders");
-      } else {
-        setOrdersError("Failed to load orders");
-      }
+      setOrdersError(err instanceof Error ? err.message : "Failed to load orders");
     } finally {
       setFetchingOrders(false);
     }
@@ -528,37 +504,25 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
                       <tr>
                         <th className="p-4 rounded-l-xl">Order ID</th>
                         <th className="p-4">Date</th>
-                        <th className="p-4">Items / Batch</th>
+                        <th className="p-4">Meals</th>
                         <th className="p-4">Total</th>
-                        <th className="p-4 rounded-r-xl">Receipt</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4 rounded-r-xl"><span className="sr-only">Details</span></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-zinc-800">
-                      {pastOrders.map((ord) => {
-                        const order = ord as Record<string, unknown>;
-                        return (
-                          <tr key={String(order.id ?? Math.random())} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/30">
-                            <td className="p-4 font-bold text-gray-900 dark:text-white">{String(order.id ?? "—")}</td>
-                            <td className="p-4 text-gray-500">{new Date((order.createdAt || order.date || new Date()) as string | number | Date).toLocaleDateString()}</td>
-                            <td className="p-4 text-gray-700 dark:text-gray-300 font-medium">
-                              {Array.isArray(order.items)
-                                ? (order.items as Array<Record<string, unknown>>).map((item) => String(item.name || "")).join(", ") || "—"
-                                : "—"}
-                            </td>
-                            <td className="p-4 font-bold text-gray-900 dark:text-white">
-                              {(() => {
-                                const total = order.totalAmount ?? order.total ?? 0;
-                                return `₦${Number(total).toLocaleString()}`;
-                              })()}
-                            </td>
-                            <td className="p-4">
-                              <button className="text-xs font-bold text-[#FC6B31] hover:underline flex items-center gap-1">
-                                PDF <ExternalLink className="w-3 h-3" />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {pastOrders.map((order) => (
+                        <tr key={order.id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/30">
+                          <td className="p-4 font-bold text-gray-900 dark:text-white">{order.reference}</td>
+                          <td className="p-4 text-gray-500">{orderDate(order.createdAt)}</td>
+                          <td className="p-4 text-gray-700 dark:text-gray-300 font-medium">{mealsLabel(order.items)}</td>
+                          <td className="p-4 font-bold text-gray-900 dark:text-white">{naira(order.total)}</td>
+                          <td className="p-4"><StatusChip {...orderState(order.status)} /></td>
+                          <td className="p-4">
+                            <Link href={trackingPath(order.id)} className="text-xs font-bold text-[#FC6B31] hover:underline">Details</Link>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>

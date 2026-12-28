@@ -37,6 +37,10 @@ const parsePreparationHours = (preparationTime: string): number => {
   return unit === "m" ? value / 60 : value;
 };
 
+/** Preparation time as the whole hours the backend asks for (at least 1). */
+export const getPrepLeadTimeHours = (preparationTime: string): number =>
+  Math.max(1, Math.ceil(parsePreparationHours(preparationTime)));
+
 /**
  * Deterministic Delivery Window rule.
  *

@@ -22,23 +22,6 @@ export const categoryService = {
   },
 
   /**
-   * Get category by ID
-   */
-  async getCategoryById(id: string): Promise<MealCategory> {
-    try {
-      const response = await adminApiClient.get(`/api/v1/admin/catalog/categories/${id}`);
-      return response.data?.data || response.data;
-    } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        console.error(`Error fetching category ${id}:`, error.response?.data || error.message);
-      } else {
-        console.error(`Unexpected error fetching category ${id}:`, error);
-      }
-      throw error;
-    }
-  },
-
-  /**
    * Create a new category
    */
   async createCategory(payload: CreateCategoryPayload): Promise<MealCategory> {

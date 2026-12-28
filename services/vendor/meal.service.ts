@@ -2,9 +2,20 @@ import { Meal, CreateDishPayload, VendorDish, VendorDishPage } from "@/types/ven
 import { mockMeals } from "@/lib/mock/vendor.mock";
 import { vendorApiClient } from "@/services/vendor/auth.service";
 import { formatApiError } from "@/lib/format-error";
+import { getCustomerOrderingWindow, getPrepLeadTimeHours } from "@/lib/vendor-meal-windows";
 
 /** Default page size for the vendor dish list (20 per page per PRD). */
 export const VENDOR_DISHES_PAGE_SIZE = 20;
+
+/** Adds the lead time and drop categories the backend requires, taken from the vendor's own choices. */
+const toDishRequest = (payload: CreateDishPayload) => {
+  const orderingWindow = getCustomerOrderingWindow(payload.tags);
+  return {
+    ...payload,
+    prepLeadTimeHours: getPrepLeadTimeHours(payload.preparationTime),
+    allowedDropCategories: orderingWindow ? [orderingWindow.toUpperCase()] : [],
+  };
+};
 
 export const mealService = {
   getMeals: async (): Promise<Meal[]> => {
@@ -55,7 +66,7 @@ export const mealService = {
   /** POST /api/v1/vendor/catalog/dishes — Create a new Dish (MVP). */
   createDish: async (payload: CreateDishPayload): Promise<VendorDish> => {
     try {
-      const response = await vendorApiClient.post("/api/v1/vendor/catalog/dishes", payload);
+      const response = await vendorApiClient.post("/api/v1/vendor/catalog/dishes", toDishRequest(payload));
       const data = response.data?.data || response.data;
       return data as VendorDish;
     } catch (error) {
@@ -92,17 +103,15 @@ export const mealService = {
 
   // ==========================================
   // View / Update / Delete — Vendor Catalog
-  // Note: the backend paths include the doubled
-  // "dishes/dishes/{id}" segment (confirmed in live swagger).
   // ==========================================
 
   /**
-   * GET /api/v1/vendor/catalog/dishes/dishes/{id}
+   * GET /api/v1/vendor/catalog/dishes/{id}
    * Fetch a single dish belonging to the authenticated vendor.
    */
   getDishById: async (id: string): Promise<VendorDish> => {
     try {
-      const response = await vendorApiClient.get(`/api/v1/vendor/catalog/dishes/dishes/${id}`);
+      const response = await vendorApiClient.get(`/api/v1/vendor/catalog/dishes/${id}`);
       const data = response.data?.data || response.data;
       return data as VendorDish;
     } catch (error) {
@@ -111,14 +120,14 @@ export const mealService = {
   },
 
   /**
-   * GET /api/v1/vendor/catalog/dishes/
+   * GET /api/v1/vendor/catalog/dishes
    * Fetch one page of dishes added by the authenticated vendor. The Bearer
    * token (injected by the vendorApiClient interceptor) ensures only the
    * vendor who owns the dishes can list them.
    */
   getVendorDishesPage: async (page = 0, size = VENDOR_DISHES_PAGE_SIZE): Promise<VendorDishPage> => {
     try {
-      const response = await vendorApiClient.get("/api/v1/vendor/catalog/dishes/", {
+      const response = await vendorApiClient.get("/api/v1/vendor/catalog/dishes", {
         params: { page, size },
       });
       const data = response.data?.data || response.data;
@@ -144,14 +153,14 @@ export const mealService = {
   },
 
   /**
-   * PUT /api/v1/vendor/catalog/dishes/dishes/{id}
+   * PUT /api/v1/vendor/catalog/dishes/{id}
    * Update an existing dish (same body shape as create).
    */
-  updateDish: async (id: string, payload: Partial<CreateDishPayload>): Promise<VendorDish> => {
+  updateDish: async (id: string, payload: CreateDishPayload): Promise<VendorDish> => {
     try {
       const response = await vendorApiClient.put(
-        `/api/v1/vendor/catalog/dishes/dishes/${id}`,
-        payload
+        `/api/v1/vendor/catalog/dishes/${id}`,
+        toDishRequest(payload)
       );
       const data = response.data?.data || response.data;
       return data as VendorDish;
@@ -161,13 +170,13 @@ export const mealService = {
   },
 
   /**
-   * DELETE /api/v1/vendor/catalog/dishes/dishes/{dishId}
+   * DELETE /api/v1/vendor/catalog/dishes/{dishId}
    * Soft-delete a dish (removes it from the active catalog).
    */
   deleteDish: async (dishId: string): Promise<boolean> => {
     try {
       const response = await vendorApiClient.delete(
-        `/api/v1/vendor/catalog/dishes/dishes/${dishId}`
+        `/api/v1/vendor/catalog/dishes/${dishId}`
       );
       const data = response.data?.data || response.data;
       return data?.success !== false;

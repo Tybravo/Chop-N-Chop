@@ -24,7 +24,8 @@ import {
   Activity,
   Layers,
   Warehouse,
-  Clock3
+  Clock3,
+  Banknote
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
@@ -47,6 +48,7 @@ const MENU_ITEMS: MenuItem[] = [
   { name: "Manage Hub", href: "/admin/hubs", icon: Warehouse },
   { name: "Drop Off Window", href: "/admin/drop-window", icon: Clock3 },
   { name: "Transactions", href: "/admin/dashboard/transactions", icon: CreditCard },
+  { name: "Payouts & Refunds", href: "/admin/dashboard/approvals", icon: Banknote },
   { name: "Delivery Status", href: "/admin/delivery", icon: Crosshair },
   { name: "Analytics", href: "/admin/dashboard/analytics", icon: BarChart3 },
 ];
