@@ -5,11 +5,12 @@ import React, { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
 
 const faqs = [
-  { question: "What is Chop'n Chop?", answer: "Chop'n Chop is a meal delivery service that lets you order from a curated daily meal drop. Simply place your order before the cutoff time, and we'll deliver your meal within the scheduled delivery window." },
-  { question: "How do I place an order?", answer: "Browse Today's Drop, choose your meal, complete your payment, and we'll handle the rest. Your meal will be prepared and delivered within the delivery window." },
-  { question: "What time do orders close?", answer: "Orders close at the cutoff time displayed for each daily drop. We recommend placing your order early, as availability is limited." },
-  { question: "When will my meal be delivered?", answer: "Your meal will be delivered during the delivery window shown on Today's Drop. We'll keep you updated every step of the way." },
-  { question: "Why are there limited slots available?", answer: "We prepare a limited number of meals for each daily drop to maintain quality and ensure every order is delivered on time." }
+  { question: "What is Chop'n Chop?", answer: "Chop'n Chop delivers freshly cooked meals from local kitchens in planned drops. Place your order before the drop closes, and we'll deliver it within the delivery window you chose." },
+  { question: "How do I place an order?", answer: "Pick a drop, choose your meals and pay online. The kitchens cook once ordering has closed, and we deliver within the delivery window." },
+  { question: "What time do orders close?", answer: "Every drop shows when its orders close. That can be the day before the delivery, so order early." },
+  { question: "Can I order for another day?", answer: "Yes. If there are drops for later days, tap More days on the Explore page to choose one." },
+  { question: "When will my meal be delivered?", answer: "Your meal will be delivered during the delivery window shown on your drop. You can follow your order until it arrives." },
+  { question: "Why are there limited slots available?", answer: "Each kitchen cooks a set number of meals per drop, and riders can only bring so many at once. That keeps the food good and the deliveries on time." }
 ];
 
 interface FaqItemProps { question: string; answer: string; isOpen: boolean; onClick: () => void; }

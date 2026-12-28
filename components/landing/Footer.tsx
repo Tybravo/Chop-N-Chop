@@ -73,7 +73,7 @@ export default function Footer() {
               Fresh cooked meals. Delivered smarter.
             </h3>
             <p className="mb-4 text-[15px] leading-6 text-[#555F66] sm:leading-relaxed md:mb-6 md:text-[16px] md:leading-7">
-              Skip the cooking. Skip the wait. Order today&apos;s drop and enjoy chef-prepared meals delivered right on time.
+              Skip the cooking. Skip the wait. Order from the next drop and enjoy freshly cooked meals within your delivery window.
             </p>
             <div className="flex items-center justify-center lg:justify-start gap-2 text-[14px] font-medium sm:text-[15px]">
               <PinIcon size={22} className="drop-shadow-sm" />
@@ -86,10 +86,12 @@ export default function Footer() {
               Explore
             </h4>
             <nav className="flex flex-col items-center lg:items-start gap-2.5 text-[15px] text-[#555F66] sm:gap-3 md:text-[16px]">
-              <Link href="#how-it-works" className="hover:text-[#FC6B31] transition-colors">How It Works</Link>
-              <Link href="#todays-drop" className="hover:text-[#FC6B31] transition-colors">Today&apos;s Drop</Link>
-              <Link href="#faqs" className="hover:text-[#FC6B31] transition-colors">FAQs</Link>
-              <Link href="#contact-us" className="hover:text-[#FC6B31] transition-colors">Contact Us</Link>
+              <Link href="/#how-it-works" className="hover:text-[#FC6B31] transition-colors">How It Works</Link>
+              <Link href="/customer/explore" className="hover:text-[#FC6B31] transition-colors">Drops</Link>
+              <Link href="/#faqs" className="hover:text-[#FC6B31] transition-colors">FAQs</Link>
+              <Link href="/#contact-us" className="hover:text-[#FC6B31] transition-colors">Contact Us</Link>
+              <Link href="/vendor" className="hover:text-[#FC6B31] transition-colors">Become a vendor</Link>
+              <Link href="/rider" className="hover:text-[#FC6B31] transition-colors">Become a rider</Link>
             </nav>
           </div>
 
