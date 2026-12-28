@@ -11,6 +11,7 @@ import { Notice } from "@/components/rider/common/Notice";
 import { PrimaryButton } from "@/components/rider/common/PrimaryButton";
 import { useAction } from "@/hooks/useAction";
 import { useLoad } from "@/hooks/useLoad";
+import { customerSession } from "@/lib/api/customerApiClient";
 import { orderState } from "@/lib/order-labels";
 import { orderService, type CustomerOrder, type OrderPage } from "@/services/customer/order.service";
 
@@ -81,6 +82,11 @@ export default function DropsPage() {
                 </div>
                 <h2 className="text-[16px] font-bold text-gray-900 dark:text-white mb-1">{EMPTY[tab].title}</h2>
                 <p className="text-[13px] text-gray-500 dark:text-gray-400">{EMPTY[tab].text}</p>
+                {!customerSession.exists() && (
+                  <p className="mt-5 text-[13px] text-gray-500 dark:text-gray-400">
+                    Ordered with an account? <Link href="/customer/login" className="font-bold text-[#FC6B31]">Sign in</Link>
+                  </p>
+                )}
                 {tab === "active" && <Link href="/customer/home" className="mt-5 text-[14px] font-bold text-[#FC6B31]">See today&apos;s meals</Link>}
               </div>
             )}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { customerApiClient } from "@/lib/api/customerApiClient";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://drive-thru-afia.onrender.com";
 
@@ -33,28 +34,15 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
 
   // --- Initial Fetch (deferred to idle time so it doesn't block cold start) ---
   useEffect(() => {
-    const token = getToken();
-    if (!token) return;
+    if (!getToken()) return;
 
     const fetchNotifications = async () => {
       try {
         // Fetch all chronological notifications
-        const listRes = await fetch(`${API_BASE_URL}/api/v1/notifications`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (listRes.ok) {
-          const data = await listRes.json();
-          setNotifications(data);
-        }
+        setNotifications((await customerApiClient.get("/api/v1/notifications")).data);
 
         // Fetch unread count badge
-        const countRes = await fetch(`${API_BASE_URL}/api/v1/notifications/unread-count`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (countRes.ok) {
-          const countData = await countRes.json();
-          setUnreadCount(countData.unreadCount);
-        }
+        setUnreadCount((await customerApiClient.get("/api/v1/notifications/unread-count")).data.unreadCount);
       } catch (error) {
         console.error("Failed to fetch notifications:", error);
       }
@@ -113,15 +101,11 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     setNotifications((prev) => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     setUnreadCount((prev) => Math.max(0, prev - 1));
 
-    const token = getToken();
-    if (!token) return;
+    if (!getToken()) return;
 
     try {
       // Flag specific notification as read by UUID
-      await fetch(`${API_BASE_URL}/api/v1/notifications/${id}/read`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await customerApiClient.patch(`/api/v1/notifications/${id}/read`);
     } catch (error) {
       console.error("Failed to mark notification as read:", error);
       // Revert optimistic update here if necessary
@@ -133,34 +117,22 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     setNotifications((prev) => prev.map(n => ({ ...n, isRead: true })));
     setUnreadCount(0);
 
-    const token = getToken();
-    if (!token) return;
+    if (!getToken()) return;
 
     try {
       // Clears all unread notification badges
-      await fetch(`${API_BASE_URL}/api/v1/notifications/read-all`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await customerApiClient.patch("/api/v1/notifications/read-all");
     } catch (error) {
       console.error("Failed to mark all as read:", error);
     }
   };
 
   const registerDeviceToken = async (fcmToken: string) => {
-    const token = getToken();
-    if (!token) return;
+    if (!getToken()) return;
 
     try {
       // Register a mobile device token for push notifications
-      await fetch(`${API_BASE_URL}/api/v1/notifications/devices`, {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}` 
-        },
-        body: JSON.stringify({ token: fcmToken })
-      });
+      await customerApiClient.post("/api/v1/notifications/devices", { token: fcmToken });
     } catch (error) {
       console.error("Failed to register device token:", error);
     }

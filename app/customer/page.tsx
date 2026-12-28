@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { customerSession } from "@/lib/api/customerApiClient";
 import { ArrowRight, LogIn, Sparkles } from "lucide-react";
 
 export default function CustomerWelcomePage() {
@@ -10,7 +11,7 @@ export default function CustomerWelcomePage() {
 
   useEffect(() => {
     // Guests can browse; send authenticated users straight to home.
-    if (localStorage.getItem("chopnchop_token") || localStorage.getItem("chopnchop_session") === "active") {
+    if (customerSession.exists()) {
       router.replace("/customer/home");
     }
   }, [router]);

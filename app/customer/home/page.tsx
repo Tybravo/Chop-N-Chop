@@ -167,10 +167,9 @@ export default function CustomerHome() {
       setCartCount(state.getTotalItems());
     });
     
-    const session = localStorage.getItem("chopnchop_session");
     const token = localStorage.getItem("chopnchop_token");
     
-    if (session === "active" || token) {
+    if (token) {
       setIsAuthenticated(true);
 
       const cachedAvatar = localStorage.getItem("chopnchop_avatar");
