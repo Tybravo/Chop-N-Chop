@@ -1,9 +1,10 @@
 import type { Coordinates, LivePosition } from "@/lib/map-location";
 import axios from "axios";
-import { customerApiClient } from "@/lib/api/customerApiClient";
+import { customerApiClient, customerSession } from "@/lib/api/customerApiClient";
+import { toInternationalPhone } from "@/lib/phone";
 import { formatApiError } from "@/lib/format-error";
 import { orderState } from "@/lib/order-labels";
-import { getGuestOrders, toInternationalPhone, updateGuestOrder, type GuestOrder } from "@/services/customer/checkout.service";
+import { getGuestOrders, updateGuestOrder, type GuestOrder } from "@/services/customer/checkout.service";
 import { lagosTime } from "@/services/customer/menu.service";
 
 export interface CustomerOrder {
@@ -62,7 +63,6 @@ export class AccessNeededError extends Error {}
 const PAGE_SIZE = 20;
 const SIGN_IN_AGAIN = "Please sign in again to see your orders.";
 
-const isSignedIn = () => Boolean(localStorage.getItem("chopnchop_token"));
 const referenceOf = (orderId: string) => orderId.slice(0, 8).toUpperCase();
 
 async function ask<T>(request: Promise<{ data: T }>, fallback: string): Promise<T> {
@@ -122,7 +122,7 @@ async function getDeviceOrders(): Promise<CustomerOrder[]> {
 export const orderService = {
   /** Newest first. */
   getOrders: async (page = 0): Promise<OrderPage> => {
-    if (!isSignedIn()) return { orders: await getDeviceOrders(), hasMore: false };
+    if (!customerSession.exists()) return { orders: await getDeviceOrders(), hasMore: false };
     const found = await ask(
       customerApiClient.get<{ content: ServerOrder[]; last: boolean }>("/api/v1/orders/mine", { params: { page, size: PAGE_SIZE } }),
       "We couldn't load your orders. Please try again.");
@@ -137,13 +137,13 @@ export const orderService = {
       updateGuestOrder(orderId, { status: tracking.stage, phone: guestPhone });
       return tracking;
     }
-    if (!isSignedIn()) throw new AccessNeededError("Enter the phone number you gave with this order.");
+    if (!customerSession.exists()) throw new AccessNeededError("Enter the phone number you gave with this order.");
     return ask(customerApiClient.get<OrderTracking>(`/api/v1/orders/${orderId}/tracking`), "We couldn't find this order.");
   },
 
   /** The code the rider asks for. Guests get it by email only. */
   getDeliveryCode: async (orderId: string): Promise<string | null> => {
-    if (!isSignedIn() || getGuestOrders().some((order) => order.id === orderId)) return null;
+    if (!customerSession.exists() || getGuestOrders().some((order) => order.id === orderId)) return null;
     return (await ask(customerApiClient.get<{ pickupCode: string | null }>(`/api/v1/orders/${orderId}`), "We couldn't load your delivery code.")).pickupCode;
   },
 

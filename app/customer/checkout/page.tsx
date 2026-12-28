@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ShieldCheck, Loader2, Tag, ChevronRight, Smartphone, Mail, Clock } from "lucide-react";
 import { useCartStore } from "@/store/useCartStore";
 import { useOrderContext } from "@/store/useOrderContext";
-import { customerApiClient } from "@/lib/api/customerApiClient";
+import { WelcomeBack } from "@/components/customer/auth/WelcomeBack";
+import { customerApiClient, customerSession } from "@/lib/api/customerApiClient";
+import { formatPhone, isPhone } from "@/lib/phone";
 import { getOpenDrops, slotLabel, type Drop } from "@/services/customer/menu.service";
 import { toResolvedZone, zoneService, type Zone } from "@/services/customer/zone.service";
 import {
@@ -16,7 +18,6 @@ import {
 import { DoorOnMap } from "@/components/customer/checkout/DoorOnMap";
 import type { Coordinates } from "@/lib/map-location";
 import { openPaymentWindow } from "@/services/customer/paystack.service";
-import axios from "axios";
 
 const NOT_PAID = "Your payment didn't go through, so the order isn't confirmed. Your cart is still here, and you can try again.";
 const NOT_CHECKED = "We couldn't check your payment yet. If money left your account, please don't pay again: you'll get a confirmation by email once it arrives.";
@@ -36,13 +37,6 @@ function toChoices(drops: Drop[]): DeliveryChoice[] {
   return drops.flatMap((drop): DeliveryChoice[] => drop.slots.length === 0
     ? [{ key: drop.id, dropMenuId: drop.id, label: "Today's drop", full: false }]
     : drop.slots.map((slot) => ({ key: slot.id, dropMenuId: drop.id, dropSlotId: slot.id, label: `Today, ${slotLabel(slot)}`, full: slot.full })));
-}
-
-/** Shows a Nigerian number as 0803 123 4567, also when it was saved as +234... */
-function formatPhone(value: string): string {
-  const digits = value.replace(/\D/g, "").replace(/^234(?=\d{10}$)/, "0").slice(0, 11);
-  if (digits.length > 7) return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
-  return digits.length > 4 ? `${digits.slice(0, 4)} ${digits.slice(4)}` : digits;
 }
 
 function Notice({ text }: { text: string }) {
@@ -66,7 +60,7 @@ function CheckoutContent() {
   const [notice, setNotice] = useState<string | null>(null);
 
   // Guests can check out too; signed-in customers get their details filled in.
-  const [isGuest, setIsGuest] = useState(() => typeof window !== "undefined" ? !localStorage.getItem("chopnchop_token") : true);
+  const [isGuest, setIsGuest] = useState(() => !customerSession.exists());
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -90,28 +84,33 @@ function CheckoutContent() {
   // ==========================================
   // 2. LOADING
   // ==========================================
+  const fillInProfile = useCallback(async () => {
+    if (!customerSession.exists()) return;
+    try {
+      const profile = (await customerApiClient.get("/api/v1/user/profile")).data || {};
+      setPhoneNumber((prev) => prev || formatPhone(profile.phone || profile.phoneNumber || ""));
+      setEmail((prev) => prev || profile.email || "");
+      setFirstName((prev) => prev || profile.firstName || "");
+      setLastName((prev) => prev || profile.lastName || "");
+    } catch {
+      // The order would be refused without a session, so it continues as a guest's
+      if (customerSession.exists()) return;
+      setIsGuest(true);
+      setNotice("You've been signed out, so this order continues without your account.");
+    }
+  }, []);
+
   useEffect(() => {
     zoneService.getAllZones().then(setZones);
+    void fillInProfile();
+  }, [fillInProfile]);
 
-    const fetchProfile = async () => {
-      if (!localStorage.getItem("chopnchop_token")) return;
-      try {
-        const profile = (await customerApiClient.get("/api/v1/user/profile")).data || {};
-        setPhoneNumber((prev) => prev || formatPhone(profile.phone || profile.phoneNumber || ""));
-        setEmail((prev) => prev || profile.email || "");
-        setFirstName((prev) => prev || profile.firstName || "");
-        setLastName((prev) => prev || profile.lastName || "");
-      } catch (error) {
-        // An expired login: the order would be refused, so continue as a guest
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem("chopnchop_token");
-          localStorage.removeItem("chopnchop_session");
-          setIsGuest(true);
-        }
-      }
-    };
-    fetchProfile();
-  }, []);
+  const continueSignedIn = () => {
+    setIsGuest(false);
+    setNotice(null);
+    setServerCart(null); // The one so far belongs to a guest
+    void fillInProfile();
+  };
 
   const finishIfPaid = useCallback(async (paidReference: string): Promise<boolean> => {
     if (!(await isPaymentConfirmed(paidReference))) return false;
@@ -140,8 +139,7 @@ function CheckoutContent() {
   // ==========================================
   // 3. COMPUTED VARIABLES & HANDLERS
   // ==========================================
-  const phoneDigits = phoneNumber.replace(/\D/g, "");
-  const isValidPhone = /^0?[789]\d{9}$/.test(phoneDigits);
+  const isValidPhone = isPhone(phoneNumber);
   const choice = choices.find((found) => found.key === choiceKey);
   const subtotal = cart?.items.reduce((sum, line) => sum + line.totalPrice, 0) ?? 0;
   const discount = cart?.discountAmount ?? 0;
@@ -443,6 +441,7 @@ function CheckoutContent() {
                   />
                 </div>
               </div>
+              {isGuest && <WelcomeBack email={email.trim()} onSignedIn={continueSignedIn} />}
             </div>
           </div>
 

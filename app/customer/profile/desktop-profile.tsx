@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { customerApiClient } from "@/lib/api/customerApiClient";
+import { PinDialog } from "@/components/customer/auth/PinDialog";
+import { authService } from "@/services/customer/auth.service";
 import {
   MapPin,
   Wallet,
@@ -25,11 +27,6 @@ import {
   Smartphone,
   KeyRound,
   Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  X,
-  CheckCircle2,
   ChevronRight,
   Plus,
   Trash2,
@@ -76,15 +73,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
   const [pushNotifications, setPushNotifications] = useState(false);
   const [biometrics, setBiometrics] = useState(false);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-  const [isPinLoading, setIsPinLoading] = useState(false);
-  const [currentPin, setCurrentPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  const [showCurrentPin, setShowCurrentPin] = useState(false);
-  const [showNewPin, setShowNewPin] = useState(false);
-  const [showConfirmPin, setShowConfirmPin] = useState(false);
-  const [pinError, setPinError] = useState("");
-  const [pinSuccess, setPinSuccess] = useState(false);
 
   const [pastOrders, setPastOrders] = useState<CustomerOrder[]>([]);
   const [fetchingOrders, setFetchingOrders] = useState(false);
@@ -252,45 +240,6 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
     } else {
       document.documentElement.classList.remove("dark");
       localStorage.setItem("theme", "light");
-    }
-  };
-
-  const handleNumericInput = (val: string, setter: (val: string) => void) => {
-    setter(val.replace(/\D/g, "").slice(0, 4));
-  };
-
-  const handleChangePinSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPinError("");
-    if (currentPin.length !== 4 || newPin.length !== 4) {
-      setPinError("All PINs must be exactly 4 digits long.");
-      return;
-    }
-    if (newPin !== confirmPin) {
-      setPinError("New PINs do not match.");
-      return;
-    }
-    if (currentPin === newPin) {
-      setPinError("New PIN must be different from your current PIN.");
-      return;
-    }
-    setIsPinLoading(true);
-    try {
-      await customerApiClient.put("/api/v1/auth/change-pin", { oldPin: currentPin, newPin });
-      setPinSuccess(true);
-      setTimeout(() => {
-        setPinSuccess(false);
-        setIsPinModalOpen(false);
-        setCurrentPin(""); setNewPin(""); setConfirmPin("");
-      }, 2000);
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response) {
-        setPinError(err.response.data?.message || err.response.data?.error || "Failed to update PIN. Please check your current PIN.");
-      } else {
-        setPinError("Network error. Please try again.");
-      }
-    } finally {
-      setIsPinLoading(false);
     }
   };
 
@@ -772,12 +721,12 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
                   className="w-full flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-700/50 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-orange-50 dark:bg-zinc-800 text-[#FC6B31] flex items-center justify-center"><KeyRound className="w-5 h-5" /></div>
-                    <div className="text-left"><span className="text-sm font-bold text-gray-900 dark:text-white block">Change Security PIN</span><span className="text-[11px] text-gray-400">Update account access PIN</span></div>
+                    <div className="text-left"><span className="text-sm font-bold text-gray-900 dark:text-white block">Security PIN</span><span className="text-[11px] text-gray-400">Create or change the PIN you sign in with</span></div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-gray-400" />
                 </button>
                 <div className="pt-2">
-                  <button type="button" onClick={() => { localStorage.removeItem("chopnchop_session"); localStorage.removeItem("chopnchop-session"); localStorage.removeItem("chopnchop_token"); localStorage.removeItem("chopnchop_avatar"); router.push("/customer/login"); }}
+                  <button type="button" onClick={() => { authService.signOut(); router.push("/customer/login"); }}
                     className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-extrabold text-red-500 border border-red-100 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors">
                     <LogOut className="w-4 h-4" /> Log Out
                   </button>
@@ -788,52 +737,7 @@ export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl,
 
           </>) }
 
-          {isPinModalOpen && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-              <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[32px] p-6 shadow-2xl border border-orange-100 dark:border-zinc-800 space-y-5 relative">
-                <div className="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-orange-100 dark:bg-orange-900/40 text-[#FC6B31] flex items-center justify-center"><KeyRound className="w-5 h-5" /></div>
-                    <h3 className="text-base font-extrabold text-gray-900 dark:text-white">Change Security PIN</h3>
-                  </div>
-                  <button onClick={() => setIsPinModalOpen(false)} className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X className="w-5 h-5" /></button>
-                </div>
-                {pinSuccess ? (
-                  <div className="py-8 text-center space-y-3">
-                    <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-                    <h4 className="text-base font-bold text-gray-900 dark:text-white">PIN Updated!</h4>
-                    <p className="text-xs text-gray-500">Your security PIN has been successfully updated.</p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleChangePinSubmit} className="space-y-4" autoComplete="off">
-                    {pinError && <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs rounded-xl font-medium text-center">{pinError}</div>}
-                    {[
-                      { label: "Current PIN", val: currentPin, set: setCurrentPin, show: showCurrentPin, setShow: setShowCurrentPin, name: "dp-cur-pin" },
-                      { label: "New PIN", val: newPin, set: setNewPin, show: showNewPin, setShow: setShowNewPin, name: "dp-new-pin" },
-                      { label: "Confirm New PIN", val: confirmPin, set: setConfirmPin, show: showConfirmPin, setShow: setShowConfirmPin, name: "dp-cfm-pin" },
-                    ].map((f) => (
-                      <div key={f.label} className="space-y-1.5 text-left">
-                        <label className="text-xs font-bold text-gray-700 dark:text-gray-300">{f.label}</label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400"><Lock className="w-4 h-4" /></div>
-                          <input type={f.show ? "text" : "password"} name={f.name} autoComplete="new-password" inputMode="numeric" pattern="\\d{4}" maxLength={4} required placeholder="••••" value={f.val}
-                            onChange={(e) => handleNumericInput(e.target.value, f.set)}
-                            className="w-full pl-10 pr-10 py-3 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-2xl text-sm font-mono tracking-widest text-gray-900 dark:text-white outline-none focus:border-[#FC6B31]" />
-                          <button type="button" onClick={() => f.setShow(!f.show)} className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600">{f.show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
-                        </div>
-                      </div>
-                    ))}
-                    <div className="pt-2 flex items-center gap-3">
-                      <button type="button" onClick={() => setIsPinModalOpen(false)} className="flex-1 py-3 px-4 rounded-2xl border border-gray-200 dark:border-zinc-700 text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                      <button type="submit" disabled={isPinLoading} className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#FC6B31] text-xs font-extrabold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition-colors disabled:opacity-70">
-                        {isPinLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Update PIN"}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            </div>
-          )}
+          {isPinModalOpen && <PinDialog onClose={() => setIsPinModalOpen(false)} />}
 
         </div>
 

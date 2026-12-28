@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Mail, ArrowLeft, CheckCircle2, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
-import { customerApiClient } from "@/lib/api/customerApiClient";
+import { authService } from "@/services/customer/auth.service";
 import axios from "axios";
 
 export default function ForgotPinPage() {
@@ -36,7 +36,7 @@ export default function ForgotPinPage() {
     
     setIsLoading(true);
     try {
-      await customerApiClient.post("/api/v1/auth/recovery/initiate", { email: email.trim() });
+      await authService.requestPinReset(email.trim());
       setStep(2);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
@@ -76,22 +76,7 @@ export default function ForgotPinPage() {
 
     setIsLoading(true);
     try {
-      const otpString = otpValues.join("");
-      const res = await customerApiClient.post("/api/v1/auth/recovery/reset", {
-        email: email.trim(),
-        otp: otpString,
-        newPin: newPin,
-        confirmPin: confirmPin
-      });
-
-      // Auto-login using the returned tokens
-      const data = res.data;
-      if (data.access_token) {
-        localStorage.setItem("chopnchop_token", data.access_token);
-        if (data.refresh_token) localStorage.setItem("chopnchop_refresh", data.refresh_token);
-        localStorage.setItem("chopnchop_session", "active");
-      }
-      
+      await authService.resetPin(email.trim(), otpValues.join(""), newPin);
       setStep(4);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {

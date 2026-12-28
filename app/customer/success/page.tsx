@@ -3,12 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Clock, Copy, FileText, Mail, PackageCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, Copy, FileText, Mail, PackageCheck } from "lucide-react";
+import { AccountOffer } from "@/components/customer/auth/AccountOffer";
 import OrderReceiptModal from "@/components/customer/OrderReceiptModal";
 import { trackingPath } from "@/components/customer/orders/OrderCard";
 import { orderDate } from "@/lib/order-labels";
 import { deliveryWindow } from "@/lib/rider-labels";
-import { getPlacedOrder } from "@/services/customer/checkout.service";
+import { forgetGuestOrder, getPlacedOrder } from "@/services/customer/checkout.service";
 import { orderService, type OrderTracking } from "@/services/customer/order.service";
 
 function SuccessContent() {
@@ -26,6 +27,12 @@ function SuccessContent() {
     orderService.getTracking(order.orderId).then(setProgress).catch((error) => console.error("Failed to load the order's progress", error));
     orderService.getDeliveryCode(order.orderId).then(setDeliveryCode).catch((error) => console.error("Failed to load the delivery code", error));
   }, [order]);
+
+  const showInAccount = () => {
+    if (!order) return;
+    forgetGuestOrder(order.orderId);
+    orderService.getDeliveryCode(order.orderId).then(setDeliveryCode).catch((error) => console.error("Failed to load the delivery code", error));
+  };
 
   const handleCopy = (code: string) => {
     navigator.clipboard.writeText(code);
@@ -99,20 +106,7 @@ function SuccessContent() {
           </Link>
         )}
 
-        {order?.isGuest && (
-          <div className="w-full bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[24px] p-6 mb-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] text-center">
-            <div className="w-12 h-12 bg-orange-50 dark:bg-orange-500/10 rounded-2xl flex items-center justify-center mb-4 mx-auto">
-              <UserPlus className="w-6 h-6 text-[#FC6B31]" />
-            </div>
-            <h3 className="text-[17px] font-bold text-gray-900 dark:text-white mb-2 leading-tight">Check out faster next time</h3>
-            <p className="text-[12px] text-gray-500 dark:text-gray-400 mb-6 leading-relaxed">
-              Create an account with {order.email} to keep your details and orders in one place.
-            </p>
-            <Link href="/customer/signup" className="w-full border border-[#FC6B31] text-[#FC6B31] py-4 rounded-[16px] font-bold text-[15px] flex items-center justify-center gap-2 hover:bg-orange-50 dark:hover:bg-orange-500/10 transition-colors">
-              Create Account <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        )}
+        {order?.isGuest && <AccountOffer email={order.email} onSignedIn={showInAccount} />}
 
         {order && (
           <button

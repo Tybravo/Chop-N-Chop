@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { customerApiClient } from "@/lib/api/customerApiClient";
+import { authService } from "@/services/customer/auth.service";
 import { 
   MapPin, 
   Wallet, 
@@ -513,10 +514,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  localStorage.removeItem("chopnchop_session");
-                  localStorage.removeItem("chopnchop-session");
-                  localStorage.removeItem("chopnchop_token");
-                  localStorage.removeItem("chopnchop_avatar");
+                  authService.signOut();
                   router.push("/customer/login");
                 }}
                 className="min-h-12 w-full flex items-center justify-center gap-2 py-4 rounded-[20px] text-[15px] font-extrabold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"

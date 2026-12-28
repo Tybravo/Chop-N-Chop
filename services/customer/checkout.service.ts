@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { Coordinates } from "@/lib/map-location";
 import { customerApiClient } from "@/lib/api/customerApiClient";
+import { toInternationalPhone } from "@/lib/phone";
 import { lagosToday } from "@/services/customer/menu.service";
 import type { CartItemLike } from "@/store/useCartStore";
 
@@ -83,9 +84,6 @@ export function errorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
-
-/** 0803 123 4567 or 803 123 4567 becomes +2348031234567, the form the backend accepts. */
-export const toInternationalPhone = (phone: string) => `+234${phone.replace(/\D/g, "").replace(/^0/, "")}`;
 
 /** Makes the server's cart hold exactly these items. Every line is sent again, so prices are always current. */
 export async function syncCart(items: CartItemLike[], hubId: string, known: ServerCart | null): Promise<ServerCart> {
@@ -206,6 +204,11 @@ export function updateGuestOrder(orderId: string, change: Partial<GuestOrder>) {
     getGuestOrders().map((order) => (order.id === orderId ? { ...order, ...change } : order))));
 }
 
+/** For an order that is in the customer's account now. */
+export function forgetGuestOrder(orderId: string) {
+  localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify(getGuestOrders().filter((order) => order.id !== orderId)));
+}
+
 export function rememberOrder(order: PlacedOrder) {
   localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
   if (order.isGuest) saveGuestOrder(order, "PENDING_PAYMENT");
@@ -215,6 +218,12 @@ export function markOrderPaid(reference: string) {
   localStorage.removeItem(ACTIVE_CART_KEY);
   const order = getPlacedOrder(reference);
   if (order?.isGuest) saveGuestOrder(order, "PAID");
+}
+
+/** For creating an account with the address of the order, so that the order ends up in it. */
+export function getLastGuestEmail(): string {
+  const order = read<PlacedOrder>(LAST_ORDER_KEY);
+  return order?.isGuest ? order.email : "";
 }
 
 export function getPlacedOrder(reference: string | null): PlacedOrder | null {
