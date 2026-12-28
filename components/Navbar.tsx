@@ -106,7 +106,7 @@ export function Navbar() {
             )}
           </Button>
           
-          <Link href="/checkout" className="hidden sm:block">
+          <Link href="/customer/checkout" className="hidden sm:block">
             <Button variant="primary" className="cnc-breath-btn bg-secondary hover:bg-secondary-light text-secondary-foreground border-2 border-primary">
               Checkout
             </Button>

@@ -4,6 +4,7 @@ import axios from "axios";
 export interface ResolvedZone {
   zoneId: string;
   zoneName: string;
+  hubId?: string;
   deliveryFee: number;
   estimatedDeliveryMinutes?: number;
   baseDeliveryFee?: number;
@@ -26,6 +27,14 @@ export interface Zone {
   updatedAt?: string;
 }
 
+export const toResolvedZone = (zone: Zone) => ({
+  zoneId: zone.id,
+  zoneName: zone.name || zone.id,
+  hubId: zone.hubId,
+  deliveryFee: zone.baseDeliveryFee ?? 0,
+  estimatedDeliveryMinutes: zone.estimatedDeliveryMinutes,
+});
+
 const publicApiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "https://drive-thru-afia.onrender.com",
   headers: {
@@ -37,9 +46,7 @@ const publicApiClient = axios.create({
 
 export const zoneService = {
   async resolveLocation(latitude: number, longitude: number): Promise<ResolvedZone> {
-    const response = await customerApiClient.get("/api/v1/zones/resolve", {
-      params: { latitude, longitude },
-    });
+    const response = await customerApiClient.post("/api/v1/zones/resolve", { latitude, longitude });
     const data = response.data as Partial<ResolvedZone> & Record<string, unknown>;
     return {
       zoneId: (data.zoneId as string) || (data.id as string),

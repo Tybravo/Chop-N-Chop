@@ -9,6 +9,8 @@ import MealDetailsModal from "@/components/customer/MealDetailsModal";
 import { SafeAvatar } from "@/components/SafeAvatar";
 import { customerApiClient } from "@/lib/api/customerApiClient";
 import { useOrderContext } from "@/store/useOrderContext";
+import type { Orderable } from "@/store/useCartStore";
+import { getTodaysMenu } from "@/services/customer/menu.service";
 
 interface Category {
   id: string;
@@ -24,6 +26,9 @@ interface Meal {
   price: number;
   category: string;
   image?: string;
+  description?: string;
+  ingredients?: string;
+  orderable: Orderable;
 }
 
 const handleBackNavigation = (router: ReturnType<typeof useRouter>) => {
@@ -46,11 +51,15 @@ export default function ExplorePage() {
   const [vendors, setVendors] = useState<{ id: string; name: string }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedMeal, setSelectedMeal] = useState<{
+    id: string;
     name: string;
     vendor: string;
     originalPrice: number;
     discountedPrice: number;
     image: string;
+    description?: string;
+    ingredients?: string;
+    orderable: Orderable;
   } | null>(null);
   
   // Modal & Filter States
@@ -88,61 +97,27 @@ export default function ExplorePage() {
   }, []);
 
   useEffect(() => {
+    // Ignore this answer once the customer has switched to another area
+    let isCurrent = true;
     const fetchMeals = async () => {
       setIsLoading(true);
       try {
-        const hubId = resolvedZone?.zoneId || "3fa85f64-5717-4562-b3fc-2c963f66afa6";
-        const res = await customerApiClient.get(`/api/v1/catalog/today?hubId=${hubId}`, {
-          headers: { "X-App-Brand": "CHOP_N_CHOP" },
-        });
-        const menuData = res.data;
-        const flattenedMeals: Meal[] = [];
-        const vendorMap = new Map<string, { id: string; name: string }>();
-        
-        menuData?.categories?.forEach((categoryChunk: unknown) => {
-      const cc = categoryChunk as Record<string,unknown>;
-          (cc?.products as unknown[])?.forEach((product: unknown) => {
-      const p = product as Record<string,unknown>;
-            const vendorName = (p.vendorName || "Vendor") as string;
-            const vendorId = (p.vendorId || vendorName) as string;
-            if (!vendorMap.has(vendorId)) vendorMap.set(vendorId, { id: vendorId, name: vendorName });
-            flattenedMeals.push({
-              id: p.id as string,
-              name: p.name as string,
-              vendor: vendorName,
-              price: p.price as number,
-              category: (cc.categoryName || "Meal") as string,
-              image: (p.imageUrl || "/hero-food-illustration.png") as string,
-            });
-          });
-          (cc?.preparedDishes as unknown[])?.forEach((dish: unknown) => {
-      const d = dish as Record<string,unknown>;
-            if (!d.baseProductId) {
-              const vendorName = (d.vendorName || "Vendor") as string;
-              const vendorId = (d.vendorId || vendorName) as string;
-              if (!vendorMap.has(vendorId)) vendorMap.set(vendorId, { id: vendorId, name: vendorName });
-              flattenedMeals.push({
-                id: d.id as string,
-                name: d.name as string,
-                vendor: vendorName,
-                price: d.price as number,
-                category: (cc.categoryName || "Meal") as string,
-                image: (d.imageUrl || "/hero-food-illustration.png") as string,
-              });
-            }
-          });
-        });
-        
+        const menu = await getTodaysMenu(resolvedZone);
+        if (!isCurrent) return;
+        const flattenedMeals = menu.filter((meal) => !meal.soldOut).map((meal): Meal => ({ ...meal, category: meal.categoryName }));
+        const vendorMap = new Map(flattenedMeals.map((meal) => [meal.vendor, { id: meal.vendor, name: meal.vendor }]));
+
         setMeals(flattenedMeals);
         setVendors(Array.from(vendorMap.values()));
       } catch (err) {
         console.error("Failed to fetch meals", err);
       } finally {
-        setIsLoading(false);
+        if (isCurrent) setIsLoading(false);
       }
     };
     fetchMeals();
-  }, [resolvedZone?.zoneId]);
+    return () => { isCurrent = false; };
+  }, [resolvedZone]);
 
   // --- Multi-field Filter Logic ---
   const filteredMeals = meals.filter((meal) => {
@@ -288,10 +263,10 @@ export default function ExplorePage() {
                   vendor={meal.vendor} 
                   price={meal.price} 
                   imageUrl={meal.image}
+                  orderable={meal.orderable}
                   onClick={() => setSelectedMeal({
-                    name: meal.name, 
-                    vendor: meal.vendor, 
-                    originalPrice: meal.price + 1500,
+                    ...meal,
+                    originalPrice: meal.price,
                     discountedPrice: meal.price, 
                     image: meal.image || "/hero-food-illustration.png"
                   })}

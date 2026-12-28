@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import Image from "next/image";
-import { useCartStore } from "@/store/useCartStore"; // Import your global cart store
+import { useCartStore, type Orderable } from "@/store/useCartStore";
 
 interface MealCardProps {
   id: string | number;
@@ -10,10 +10,12 @@ interface MealCardProps {
   vendor: string;
   price: number;
   imageUrl?: string;
+  /** Left out for meals that aren't on today's menu; those can't be added to the cart. */
+  orderable?: Orderable;
   onClick?: () => void;
 }
 
-export default function MealCard({ id, name, vendor, price, imageUrl, onClick }: MealCardProps) {
+export default function MealCard({ id, name, vendor, price, imageUrl, orderable, onClick }: MealCardProps) {
   const addToCart = useCartStore((state) => state.addToCart);
 
  const handleQuickAdd = (e: React.MouseEvent) => {
@@ -26,7 +28,8 @@ export default function MealCard({ id, name, vendor, price, imageUrl, onClick }:
       price: price,
       image: imageUrl || "/hero-food-illustration.png",
       imageUrl: imageUrl || "/hero-food-illustration.png", // Added required field
-      quantity: 1, 
+      quantity: 1,
+      orderable,
     });
   };
 
@@ -53,13 +56,15 @@ export default function MealCard({ id, name, vendor, price, imageUrl, onClick }:
               ₦{price.toLocaleString()}
             </span>
             
-            <div 
-              onClick={handleQuickAdd}
-              className="w-8 h-8 rounded-full bg-[#FC6B31] flex items-center justify-center text-white shadow-sm hover:bg-orange-600 transition-colors active:scale-95 shrink-0"
-              title="Quick Add to Cart"
-            >
-              <Plus className="w-4 h-4" strokeWidth={3} />
-            </div>
+            {orderable && (
+              <div 
+                onClick={handleQuickAdd}
+                className="w-8 h-8 rounded-full bg-[#FC6B31] flex items-center justify-center text-white shadow-sm hover:bg-orange-600 transition-colors active:scale-95 shrink-0"
+                title="Quick Add to Cart"
+              >
+                <Plus className="w-4 h-4" strokeWidth={3} />
+              </div>
+            )}
           </div>
         </div>
       </div>

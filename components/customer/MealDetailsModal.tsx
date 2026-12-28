@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { X, Heart, Share2, Minus, Plus } from "lucide-react";
 import Image from "next/image";
-import { useCartStore } from "@/store/useCartStore";
+import { useCartStore, type Orderable } from "@/store/useCartStore";
 interface MealDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -13,7 +13,10 @@ interface MealDetailsModalProps {
     vendor: string; 
     originalPrice: number; 
     discountedPrice: number; 
-    image: string; 
+    image: string;
+    description?: string;
+    ingredients?: string;
+    orderable?: Orderable;
   } | null;
 }
 
@@ -34,8 +37,8 @@ export default function MealDetailsModal({ isOpen, onClose, meal }: MealDetailsM
   const handleAddToCart = () => {
     // Add item the specified number of times (or you can adjust your store to accept quantity increments)
     for (let i = 0; i < quantity; i++) {
-      addToCart({
-        id: String(meal.id || meal.name),
+      const added = addToCart({
+        id: String(meal.id),
         name: meal.name,
         desc: `${meal.vendor} • Custom Drop`,
         description: `${meal.vendor} • Custom Drop`, 
@@ -43,7 +46,9 @@ export default function MealDetailsModal({ isOpen, onClose, meal }: MealDetailsM
         image: meal.image,
         imageUrl: meal.image, // Added required field
         quantity: 1,          // Added required field
+        orderable: meal.orderable,
       });
+      if (!added) return;
     }
     onClose(); // Close modal after adding
   };
@@ -82,28 +87,21 @@ export default function MealDetailsModal({ isOpen, onClose, meal }: MealDetailsM
           <div>
             <div className="flex justify-between items-start gap-4 mb-1">
               <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">{meal.name}</h2>
-              <span className="text-[13px] font-bold text-orange-500 bg-orange-50 px-2 py-1 rounded-md shrink-0 flex items-center gap-1">
-                🔥 271 Cal
-              </span>
             </div>
-            <p className="text-[13px] text-[#FC6B31] font-medium">₦0 Delivery fee over ₦26,000</p>
           </div>
 
-          <div>
-            <h3 className="text-[16px] font-bold text-gray-900 dark:text-white mb-2">Description</h3>
-            <p className="text-[13px] text-gray-500 leading-relaxed mb-6">
-              A comprehensive mix of ingredients perfect for your scheduled drop. Enjoy fresh and high-quality meals sourced from top vendors, perfectly packed for guaranteed delivery windows.
-            </p>
-
-            <h3 className="text-[16px] font-bold text-gray-900 dark:text-white mb-3">What&apos;s Inside</h3>
-            <ul className="text-[13px] text-gray-500 leading-relaxed space-y-2">
-              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#FC6B31] rounded-full"/> 1 Juicy beef patty</li>
-              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#FC6B31] rounded-full"/> 1 Slice of cheddar cheese</li>
-              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#FC6B31] rounded-full"/> 1 burger bun & Fresh lettuce</li>
-              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#FC6B31] rounded-full"/> Ripe tomato slices & Pickles</li>
-              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#FC6B31] rounded-full"/> Ketchup, Mustard, Onions and bacon</li>
-            </ul>
-          </div>
+          {meal.description && (
+            <div>
+              <h3 className="text-[16px] font-bold text-gray-900 dark:text-white mb-2">Description</h3>
+              <p className="text-[13px] text-gray-500 leading-relaxed">{meal.description}</p>
+            </div>
+          )}
+          {meal.ingredients && (
+            <div>
+              <h3 className="text-[16px] font-bold text-gray-900 dark:text-white mb-2">What&apos;s Inside</h3>
+              <p className="text-[13px] text-gray-500 leading-relaxed">{meal.ingredients}</p>
+            </div>
+          )}
         </div>
 
         {/* --- FIXED BOTTOM BAR --- */}
@@ -123,9 +121,10 @@ export default function MealDetailsModal({ isOpen, onClose, meal }: MealDetailsM
           {/* Add to Cart Button */}
           <button 
             onClick={handleAddToCart}
-            className="flex-1 bg-[#FC6B31] text-white font-bold rounded-full flex justify-between items-center px-6 h-[56px] hover:bg-orange-600 transition-colors active:scale-[0.98] shadow-lg shadow-orange-500/20"
+            disabled={!meal.orderable}
+            className="disabled:opacity-50 disabled:cursor-not-allowed flex-1 bg-[#FC6B31] text-white font-bold rounded-full flex justify-between items-center px-6 h-[56px] hover:bg-orange-600 transition-colors active:scale-[0.98] shadow-lg shadow-orange-500/20"
           >
-            <span>Add to cart</span>
+            <span>{meal.orderable ? "Add to cart" : "Not on today's menu"}</span>
             <span>₦{(meal.discountedPrice * quantity).toLocaleString()}</span>
           </button>
         </div>

@@ -93,7 +93,7 @@ export default function FavoritesPage() {
               {favoriteMeals.map((meal) => (
                 <div key={meal.id} role="listitem" className="min-w-0">
                   <MealCard id={meal.id} name={meal.name} vendor={meal.vendor} price={meal.price} imageUrl={meal.imageUrl}
-                    onClick={() => router.push(meal.id.includes("-") ? `/customer/meals/${meal.id}` : "/customer/explore")} />
+                    onClick={() => router.push("/customer/explore")} />
                 </div>
               ))}
             </div>

@@ -1,0 +1,191 @@
+import axios from "axios";
+import { customerApiClient } from "@/lib/api/customerApiClient";
+import { lagosToday } from "@/services/customer/menu.service";
+import type { CartItemLike } from "@/store/useCartStore";
+
+/** The cart as the backend knows it. Its prices are the ones the customer pays. */
+export interface ServerCart {
+  id: string;
+  hubId: string;
+  catalogDate: string;
+  totalAmount: number;
+  discountAmount: number | null;
+  appliedPromoCode: string | null;
+  items: { id: string; scheduledItemId: string; name: string; peopleCount: number; unitPrice: number; totalPrice: number }[];
+}
+
+export interface CheckoutDetails {
+  cart: ServerCart;
+  zoneId: string;
+  dropMenuId: string;
+  dropSlotId?: string;
+  address: string;
+  phone: string;
+  /** Only for customers without an account. */
+  guest?: { firstName: string; lastName: string; email: string };
+}
+
+export interface StartedPayment {
+  orderId: string;
+  reference: string;
+  amount: number;
+  url: string;
+}
+
+/** What the confirmation page shows. Kept on the device, since guests can't load their order from an account. */
+export interface PlacedOrder {
+  orderId: string;
+  reference: string;
+  createdAt: string;
+  items: { name: string; quantity: number; price: number }[];
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  total: number;
+  address: string;
+  phone: string;
+  email: string;
+  isGuest: boolean;
+}
+
+const LAST_ORDER_KEY = "chopnchop_last_order";
+const GUEST_ORDERS_KEY = "chopnchop_guest_orders";
+/** Read by the promo pages. */
+const ACTIVE_CART_KEY = "chopnchop_active_cart_id";
+
+/** A message that can be shown to the customer as it is. */
+export class CheckoutError extends Error {}
+
+export function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof CheckoutError) return error.message;
+  if (axios.isAxiosError(error)) {
+    if (!error.response) return "We couldn't reach the server. Please check your connection and try again.";
+    return error.response.data?.message || fallback;
+  }
+  return fallback;
+}
+
+/** 0803 123 4567 or 803 123 4567 becomes +2348031234567, the form the backend accepts. */
+export const toInternationalPhone = (phone: string) => `+234${phone.replace(/\D/g, "").replace(/^0/, "")}`;
+
+/** Makes the server's cart hold exactly these items. Every line is sent again, so prices are always current. */
+export async function syncCart(items: CartItemLike[], hubId: string, known: ServerCart | null): Promise<ServerCart> {
+  const unavailable = items.find((item) => !item.orderable || item.orderable.date < lagosToday());
+  if (unavailable) {
+    throw new CheckoutError(`${unavailable.name} is no longer available. Please remove it from your cart.`);
+  }
+  const date = items[0]?.orderable?.date;
+  if (!date) throw new CheckoutError("Your cart is empty.");
+
+  const reusable = known && known.hubId === hubId && known.catalogDate === date ? known : null;
+  let cart: ServerCart;
+  try {
+    cart = await fillCart(items, hubId, date, reusable);
+  } catch (error) {
+    // The saved cart may have expired or been paid for in the meantime
+    if (!reusable || !(error instanceof CheckoutError)) throw error;
+    cart = await fillCart(items, hubId, date, null);
+  }
+  localStorage.setItem(ACTIVE_CART_KEY, cart.id);
+  return cart;
+}
+
+async function fillCart(items: CartItemLike[], hubId: string, date: string, start: ServerCart | null): Promise<ServerCart> {
+  let cart = start;
+  for (const item of items) {
+    const line = cart?.items.find((found) => found.scheduledItemId === item.id);
+    const quantity = { peopleCount: item.quantity, portionSize: "REGULAR" };
+    try {
+      const res = cart && line
+        ? await customerApiClient.patch<ServerCart>(`/api/v1/carts/${cart.id}/items/${line.id}`, quantity)
+        : await customerApiClient.post<ServerCart>("/api/v1/carts/items",
+            { cartId: cart?.id, hubId, catalogDate: date, scheduledItemId: item.id, ...quantity });
+      cart = res.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        throw new CheckoutError(`${item.name}: ${errorMessage(error, "This meal can't be ordered right now.")}`);
+      }
+      throw error;
+    }
+  }
+  if (!cart) throw new CheckoutError("Your cart is empty.");
+
+  // A signed-in customer's cart may still hold meals from another device or an earlier visit
+  const filled = cart;
+  const wanted = new Set(items.map((item) =>
+    filled.items.find((line) => line.scheduledItemId === item.id && line.peopleCount === item.quantity)?.id));
+  for (const line of filled.items.filter((found) => !wanted.has(found.id))) {
+    cart = (await customerApiClient.delete<ServerCart>(`/api/v1/carts/${filled.id}/items/${line.id}`)).data;
+  }
+  return cart;
+}
+
+export async function applyPromo(cartId: string, promoCode: string): Promise<ServerCart> {
+  return (await customerApiClient.post<ServerCart>(`/api/v1/carts/${cartId}/promo`, { promoCode })).data;
+}
+
+export async function removePromo(cartId: string): Promise<ServerCart> {
+  return (await customerApiClient.delete<ServerCart>(`/api/v1/carts/${cartId}/promo`)).data;
+}
+
+/** Places the order, which holds the meals for 30 minutes, and returns the payment page. */
+export async function startPayment(details: CheckoutDetails): Promise<StartedPayment> {
+  const { cart, zoneId, dropMenuId, dropSlotId, address, guest } = details;
+  const phoneNumber = toInternationalPhone(details.phone);
+  const res = guest
+    ? await customerApiClient.post("/api/v1/orders/guest/initialize",
+        { sessionId: cart.id, dropMenuId, dropSlotId, guest: { ...guest, phoneNumber }, delivery: { address, zoneId } })
+    : await customerApiClient.post("/api/v1/orders",
+        { cartId: cart.id, orderType: "DROP", dropMenuId, dropSlotId, deliveryAddress: address, recipientPhone: phoneNumber, zoneId });
+  const { orderId, payment } = res.data.data;
+  return { orderId, reference: payment.transactionReference, amount: Number(payment.amount), url: payment.authorizationUrl };
+}
+
+/** False when the payment didn't go through. Throws when that couldn't be found out. */
+export async function isPaymentConfirmed(reference: string): Promise<boolean> {
+  try {
+    await customerApiClient.get(`/api/v1/payments/verify/${encodeURIComponent(reference)}`);
+    return true;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 400) return false;
+    throw error;
+  }
+}
+
+function read<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function saveGuestOrder(order: PlacedOrder, status: string) {
+  const others = (read<{ id: string }[]>(GUEST_ORDERS_KEY) ?? []).filter((saved) => saved.id !== order.orderId);
+  const saved = {
+    id: order.orderId,
+    createdAt: order.createdAt,
+    totalAmount: order.total,
+    deliveryFee: order.deliveryFee,
+    items: order.items,
+    status,
+    deliveryAddress: order.address,
+  };
+  localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify([saved, ...others].slice(0, 20)));
+}
+
+export function rememberOrder(order: PlacedOrder) {
+  localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+  if (order.isGuest) saveGuestOrder(order, "PENDING_PAYMENT");
+}
+
+export function markOrderPaid(reference: string) {
+  localStorage.removeItem(ACTIVE_CART_KEY);
+  const order = getPlacedOrder(reference);
+  if (order?.isGuest) saveGuestOrder(order, "PAID");
+}
+
+export function getPlacedOrder(reference: string | null): PlacedOrder | null {
+  const order = read<PlacedOrder>(LAST_ORDER_KEY);
+  return order && order.reference === reference ? order : null;
+}

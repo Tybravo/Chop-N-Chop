@@ -120,7 +120,7 @@ export default function VendorRegisterPage() {
       <div className="hidden md:flex md:flex-col md:w-1/2 bg-[#FC6B31] items-center justify-start pt-32 lg:pt-48 px-12 pb-12 text-white relative overflow-hidden">
         <div className="absolute inset-0 opacity-10 bg-[url('/file.svg')] bg-cover"></div>
         <div className="relative z-10 max-w-lg flex flex-col items-center text-center">
-          <h1 className="text-4xl lg:text-5xl font-extrabold mb-6 tracking-tight">Grow Your Business with Chop n&apos; chop</h1>
+          <h1 className="text-4xl lg:text-5xl font-extrabold mb-6 tracking-tight">Grow Your Business with Chop n&apos; Chop</h1>
           <p className="text-lg lg:text-xl opacity-90 leading-relaxed">
             Join our platform to reach thousands of customers, manage orders seamlessly, and track your revenue in real-time.
           </p>
