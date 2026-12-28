@@ -209,3 +209,70 @@ adminApiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// ==========================================
+// 4. Rider API Client
+// ==========================================
+export const riderSession = {
+  exists: () => typeof window !== 'undefined' && !!localStorage.getItem('rider_access_token'),
+  save: (accessToken: string, refreshToken?: string | null) => {
+    localStorage.setItem('rider_access_token', accessToken);
+    if (refreshToken) localStorage.setItem('rider_refresh_token', refreshToken);
+  },
+  clear: () => {
+    localStorage.removeItem('rider_access_token');
+    localStorage.removeItem('rider_refresh_token');
+  },
+};
+
+export const riderApiClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://api.chopnchop.com/v1',
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-App-Brand': 'CHOP_N_CHOP',
+  },
+});
+
+riderApiClient.interceptors.request.use((config) => {
+  if (riderSession.exists()) {
+    config.headers.set('Authorization', `Bearer ${localStorage.getItem('rider_access_token')}`);
+  }
+  return config;
+});
+
+// Requests that fail together share one refresh
+let riderRefresh: Promise<void> | null = null;
+
+const refreshRiderSession = async () => {
+  const { data } = await axios.post(
+    `${riderApiClient.defaults.baseURL}/api/v1/auth/refresh`,
+    { token: localStorage.getItem('rider_refresh_token') },
+    { headers: { 'X-App-Brand': 'CHOP_N_CHOP' }, timeout: 30000 }
+  );
+  riderSession.save(data.access_token, data.refresh_token);
+};
+
+riderApiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const request = error.config;
+    if (error.response?.status !== 401 || !request || request._retry || !riderSession.exists()) {
+      return Promise.reject(error);
+    }
+    request._retry = true;
+    try {
+      riderRefresh ??= refreshRiderSession().finally(() => { riderRefresh = null; });
+      await riderRefresh;
+    } catch (refreshError) {
+      // Without a connection the session may still be good; only a refusal ends it
+      if (axios.isAxiosError(refreshError) && refreshError.response) {
+        riderSession.clear();
+        window.location.href = '/rider/login';
+      }
+      return Promise.reject(error);
+    }
+    return riderApiClient(request);
+  }
+);

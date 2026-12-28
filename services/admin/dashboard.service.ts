@@ -1,4 +1,4 @@
-import { DashboardData, Customer, Vendor, Transaction, Order, DispatchRider } from "@/types/admin";
+import { DashboardData, Customer, Vendor, Transaction, Order } from "@/types/admin";
 import { MOCK_DASHBOARD_DATA, MOCK_CUSTOMERS, MOCK_VENDORS, MOCK_TRANSACTIONS } from "@/lib/mock/admin.mock";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -22,11 +22,6 @@ export const dashboardService = {
   async getOrders(): Promise<Order[]> {
     await delay(500);
     return MOCK_DASHBOARD_DATA.recentOrders;
-  },
-
-  async getRiders(): Promise<DispatchRider[]> {
-    await delay(500);
-    return MOCK_DASHBOARD_DATA.dispatchStatus;
   },
 
   async getTransactions(): Promise<Transaction[]> {

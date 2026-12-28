@@ -52,6 +52,7 @@ export default function Navbar() {
         <Link href="#faqs" className="hover:text-[#FF6633] transition-colors">FAQs</Link>
         <Link href="#contact-us" className="hover:text-[#FF6633] transition-colors">Contact Us</Link>
         <Link href="/vendor/login" className="hover:text-[#FF6633] transition-colors">Vendor</Link>
+        <Link href="/rider/login" className="hover:text-[#FF6633] transition-colors">Rider</Link>
       </div>
 
       {/* Right Side Actions */}
@@ -91,6 +92,7 @@ export default function Navbar() {
           <Link href="#faqs" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">FAQs</Link>
           <Link href="#contact-us" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Contact Us</Link>
           <Link href="/vendor/login" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Vendor Portal</Link>
+          <Link href="/rider/login" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-medium hover:text-[#FF6633]">Rider Portal</Link>
           <Link href="/customer/home" onClick={() => setIsMobileMenuOpen(false)} className="bg-[#FF6633] text-white px-6 py-3 rounded-lg flex items-center justify-center gap-2 shadow-sm w-full mt-2">
             <PreOrderIcon size={16} />
             <span className="font-semibold text-white tracking-[0.25px]">Order Now</span>
