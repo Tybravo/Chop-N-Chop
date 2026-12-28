@@ -30,8 +30,11 @@ export default function ContactUs() {
             <h3 className="text-lg lg:text-xl font-bold text-[#3E3D42] dark:text-white leading-tight">Chat to sales</h3>
             <p className="text-[#555F66] dark:text-gray-400 text-[14px] lg:text-[15px] leading-tight">Speak to our friendly team</p>
           </div>
-          <a href="https://wa.link/1e3ijy" className="mt-auto text-[#FF6633] font-semibold text-[14px] lg:text-[15px] underline decoration-[#FF6633]/30 underline-offset-4 hover:decoration-[#FF6633] transition-colors">
+          <a href="mailto:sales@chopnchop.ng" className="mt-auto text-[#FF6633] font-semibold text-[14px] lg:text-[15px] underline decoration-[#FF6633]/30 underline-offset-4 hover:decoration-[#FF6633] transition-colors">
             sales@chopnchop.ng
+          </a>
+          <a href="https://wa.link/1e3ijy" target="_blank" rel="noopener noreferrer" className="mt-2 text-[#FF6633] font-semibold text-[14px] lg:text-[15px] underline decoration-[#FF6633]/30 underline-offset-4 hover:decoration-[#FF6633] transition-colors">
+            Chat on WhatsApp
           </a>
         </div>
 

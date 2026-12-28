@@ -104,7 +104,7 @@ export default function Footer() {
               <p>+234 703 281 9318</p>
               <p className="break-words">chopnchop.system@gmail.com</p>
               <p className="leading-relaxed">
-                Monday – Saturday<br />8:00 AM – 6:00 PM
+                Monday – Saturday<br />8:00 AM – 5:00 PM
               </p>
             </div>
           </div>
