@@ -775,7 +775,7 @@ export default function ViewMealsPage() {
             <button
               onClick={loadMore}
               disabled={loadingMore}
-              className="inline-flex min-h-[44px] items-center gap-2 px-8 py-3 bg-[#FC6B31] text-white rounded-full font-semibold shadow-md hover:bg-[#e35014] hover:shadow-[#FC6B31]/30 hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex min-h-11 items-center gap-2 px-8 py-3 bg-[#FC6B31] text-white rounded-full font-semibold shadow-md hover:bg-[#e35014] hover:shadow-[#FC6B31]/30 hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loadingMore ? (
                 <>
@@ -799,7 +799,7 @@ export default function ViewMealsPage() {
 
       {/* ============ VIEW MODAL ============ */}
       {viewOpen && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
           <div className="w-full sm:max-w-lg bg-white dark:bg-[#26292C] rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92dvh] overflow-y-auto animate-in fade-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-800 sticky top-0 bg-white dark:bg-[#26292C] z-10">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Meal Details</h2>
@@ -823,7 +823,7 @@ export default function ViewMealsPage() {
                 </p>
                 <button
                   onClick={() => setViewOpen(false)}
-                  className="w-full min-h-[44px] px-4 py-2.5 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  className="w-full min-h-11 px-4 py-2.5 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                 >
                   Close
                 </button>
