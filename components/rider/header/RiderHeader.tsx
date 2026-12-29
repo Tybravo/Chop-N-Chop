@@ -2,19 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Bell, Bike } from "lucide-react";
+import { Bike } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { SafeAvatar } from "@/components/SafeAvatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { StatusChip } from "@/components/rider/common/StatusChip";
 import { useRiderAuth } from "@/context/RiderAuthContext";
-import { useLoad } from "@/hooks/useLoad";
 import { RIDER_STATUS } from "@/lib/rider-labels";
-import { notificationService } from "@/services/rider/notification.service";
+import { riderNotifications } from "@/services/rider/notification.service";
 
 export function RiderHeader() {
   const { rider } = useRiderAuth();
-  const { data: notifications } = useLoad(notificationService.getAll, 60000);
-  const unread = notifications?.filter((notification) => !notification.isRead).length ?? 0;
 
   return (
     <header className="h-16 shrink-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 lg:px-6">
@@ -31,10 +29,7 @@ export function RiderHeader() {
       <div className="flex items-center gap-2 sm:gap-3">
         {rider && <StatusChip {...RIDER_STATUS[rider.status]} />}
         <ThemeToggle />
-        <Link href="/rider/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative p-2 text-gray-600 dark:text-gray-300 hover:text-[#FC6B31] transition-colors">
-          <Bell className="w-6 h-6" />
-          {unread > 0 && <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-gray-900" />}
-        </Link>
+        <NotificationBell href="/rider/notifications" service={riderNotifications} />
         <Link href="/rider/profile" aria-label="Your profile" className="relative h-9 w-9 rounded-full overflow-hidden border-2 border-gray-200 hover:border-[#FC6B31] transition-colors hidden sm:block">
           <SafeAvatar src={rider?.profilePictureUrl || "/avatar-placeholder.svg"} alt="" fill sizes="36px" className="object-cover" />
         </Link>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>No connection | Chop'n Chop</title>
+  <style>
+    :root { color-scheme: light dark; --page: #fffbf7; --text: #3e3d42; --muted: #555f66; }
+    @media (prefers-color-scheme: dark) { :root { --page: #101010; --text: #fff; --muted: #a8b0b6; } }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+    main { padding: 24px; max-width: 340px; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 0 0 24px; color: var(--muted); }
+    button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #c9480f; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You're offline</h1>
+    <p>Check your connection. This page opens again by itself as soon as it's back.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+  <script>addEventListener("online", () => location.reload());</script>
+</body>
+</html>

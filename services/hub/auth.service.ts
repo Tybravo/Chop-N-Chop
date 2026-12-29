@@ -1,4 +1,4 @@
-import { hubApiClient } from "@/lib/axios";
+import { hubApiClient } from "@/lib/api/hubApiClient";
 import { formatApiError } from "@/lib/format-error";
 import { HubStaff } from "@/types/hub";
 

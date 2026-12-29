@@ -2,7 +2,7 @@
 
 import Navbar from '@/components/landing/Navbar';
 import { CartSidebar } from '@/components/CartSidebar';
-import DownloadFloatingButton from '@/components/customer/DownloadFloatingButton';
+import { InstallAppButton } from '@/components/install/InstallAppButton';
 import Hero from '@/components/landing/Hero';
 import HowItWorks from '@/components/landing/HowItWorks';
 import WorkWithUs from '@/components/landing/WorkWithUs';
@@ -46,7 +46,7 @@ export default function Home() {
       </main>
 
       <CartSidebar />
-      <DownloadFloatingButton />
+      <InstallAppButton look="floating" />
     </div>
   );
 }

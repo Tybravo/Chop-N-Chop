@@ -47,7 +47,7 @@ export default function VendorLoginPage() {
       <div className="admin-card max-w-md w-full p-8 transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
         <div className="mb-6">
           <Link 
-            href="/" 
+            href="/vendor" 
             className="inline-flex items-center gap-1.5 text-gray-500 hover:text-[#FC6B31] dark:text-gray-400 dark:hover:text-[#FC6B31] transition-colors text-sm font-medium"
           >
             <ArrowLeft className="w-5 h-5" />

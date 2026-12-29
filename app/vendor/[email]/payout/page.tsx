@@ -1,25 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useLoad } from "@/hooks/useLoad";
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { payoutService } from "@/services/vendor/payout.service";
-import { VendorWallet, PayoutRecord } from "@/types/vendor";
 import { AlertCircle, Wallet, History } from "lucide-react";
 
+const loadMoney = () => Promise.all([payoutService.getWallet(), payoutService.getPayouts()]);
+
 export default function PayoutPage() {
-  const [wallet, setWallet] = useState<VendorWallet | null>(null);
-  const [history, setHistory] = useState<PayoutRecord[]>([]);
-  const [error, setError] = useState("");
+  const { data, error } = useLoad(loadMoney, LIVE_MS);
 
-  useEffect(() => {
-    Promise.all([payoutService.getWallet(), payoutService.getPayouts()])
-      .then(([walletData, historyData]) => {
-        setWallet(walletData);
-        setHistory(historyData);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load your payouts."));
-  }, []);
-
-  if (error) {
+  if (!data && error) {
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Payouts</h1>
@@ -31,9 +22,11 @@ export default function PayoutPage() {
     );
   }
 
-  if (!wallet) {
+  if (!data) {
     return <div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FC6B31]"></div></div>;
   }
+
+  const [wallet, history] = data;
 
   return (
     <div className="space-y-6">

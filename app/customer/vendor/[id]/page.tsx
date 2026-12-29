@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Search } from "lucide-react";
@@ -21,7 +22,7 @@ import { useOrderContext } from "@/store/useOrderContext";
 export default function VendorStorePage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { data: store, error: storeError, reload: reloadStore } = useLoad(useCallback(() => getVendorStore(id), [id]));
+  const { data: store, error: storeError, reload: reloadStore } = useLoad(useCallback(() => getVendorStore(id), [id]), LIVE_MS);
   const { meals, windows, selected, error, isLoading, reload } = useMenu();
   const setDeliveryWindow = useOrderContext((state) => state.setDeliveryWindow);
   const [query, setQuery] = useState("");

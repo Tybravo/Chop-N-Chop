@@ -1,15 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { APP_SCRIPT } from "@/lib/app-script";
+import { appMetadata } from "@/lib/apps";
 import { ThemeProvider } from "@/app/context/ThemeContext";
-import { AdminAuthProvider } from "@/context/AdminAuthContext";
-import { NotificationProvider } from "@/context/NotificationContext";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#FC6B31",
+};
 
 export const metadata: Metadata = {
   title: "Chopnchop - Scheduled Food Delivery",
   description: "Order your daily meals with guaranteed delivery slots. Zero waste, zero wait.",
-  icons: {
-    icon: "/logo_icon.png",
-  },
+  ...appMetadata("customer", "Chop'n Chop"),
 };
 
 // Inline script to prevent FOUC (Flash of Unstyled Content) on initial load
@@ -37,8 +44,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-        <link rel="manifest" href="/manifest.json" />
+        <script dangerouslySetInnerHTML={{ __html: APP_SCRIPT }} />
         <script
           id="theme-init"
           suppressHydrationWarning
@@ -47,13 +53,9 @@ export default function RootLayout({
       </head>
       <body className="antialiased min-h-screen flex flex-col bg-background text-foreground transition-colors duration-300 selection:bg-primary selection:text-primary-foreground" suppressHydrationWarning>
         <ThemeProvider>
-          <AdminAuthProvider>
-            <main className="flex-1 flex flex-col">
-              <NotificationProvider>
-                {children}
-              </NotificationProvider>
-            </main>
-          </AdminAuthProvider>
+          <main className="flex-1 flex flex-col">
+            {children}
+          </main>
         </ThemeProvider>
       </body>
     </html>

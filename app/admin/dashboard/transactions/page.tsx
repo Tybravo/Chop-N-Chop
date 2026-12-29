@@ -1,88 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { CreditCard } from "lucide-react";
+import { LiveTable, type Column } from "@/components/admin/LiveTable";
+import { orderNumber } from "@/components/admin/order-columns";
+import { StatusChip } from "@/components/rider/common/StatusChip";
+import { naira } from "@/lib/order-labels";
+import { dayAndTime, type Tone } from "@/lib/rider-labels";
 import { dashboardService } from "@/services/admin/dashboard.service";
-import { Transaction } from "@/types/admin";
-import { Loader2, CreditCard } from "lucide-react";
+import type { AdminPayment } from "@/types/admin";
+
+const STATUS: Record<AdminPayment["status"], { label: string; tone: Tone }> = {
+  SUCCESS: { label: "Paid", tone: "green" },
+  PENDING: { label: "Waiting for payment", tone: "yellow" },
+  FAILED: { label: "Failed", tone: "red" },
+  REFUNDED: { label: "Refunded", tone: "gray" },
+};
+const METHODS: Record<string, string> = { CARD: "Card", BANK_TRANSFER: "Bank transfer", WALLET: "Wallet", USSD: "USSD", QR: "QR code" };
+
+const COLUMNS: Column<AdminPayment>[] = [
+  { header: "Reference", cell: ({ reference }) => <span className="font-mono text-xs">{reference}</span> },
+  { header: "Order", cell: ({ orderId }) => <span className="font-mono text-xs">{orderNumber(orderId)}</span> },
+  { header: "Customer", cell: ({ customerEmail }) => customerEmail ?? "-" },
+  { header: "Amount", align: "right", cell: ({ amount }) => naira(amount) },
+  { header: "Refunded", align: "right", cell: ({ refundedAmount }) => refundedAmount ? naira(refundedAmount) : "-" },
+  { header: "Method", cell: ({ method }) => (method && METHODS[method]) ?? "-" },
+  { header: "Status", cell: ({ status }) => <StatusChip {...STATUS[status]} /> },
+  { header: "Date", cell: ({ createdAt }) => dayAndTime(createdAt) },
+];
 
 export default function TransactionsPage() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    async function fetchTransactions() {
-      try {
-        const data = await dashboardService.getTransactions();
-        setTransactions(data);
-      } catch (error) {
-        console.error("Failed to load transactions", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchTransactions();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="h-full flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-10 h-10 animate-spin text-[#FC6B31]" />
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="flex items-center gap-4 mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
-          Transactions
-        </h1>
-        <span className="flex items-center gap-2 px-3 py-1 bg-orange-50 text-[#FC6B31] rounded-full text-sm font-medium border border-orange-100">
-          <CreditCard className="w-4 h-4" />
-          {transactions.length} Records
-        </span>
-      </div>
-
-      <div className="admin-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="text-gray-400 font-medium bg-gray-50/50 dark:bg-gray-800/50">
-              <tr>
-                <th className="px-6 py-4 font-normal">Transaction ID</th>
-                <th className="px-6 py-4 font-normal">Order ID</th>
-                <th className="px-6 py-4 font-normal">Customer</th>
-                <th className="px-6 py-4 font-normal text-right">Amount (₦)</th>
-                <th className="px-6 py-4 font-normal">Method</th>
-                <th className="px-6 py-4 font-normal">Status</th>
-                <th className="px-6 py-4 font-normal">Date</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 dark:divide-gray-800 text-gray-700 dark:text-white font-medium">
-              {transactions.map((txn) => (
-                <tr key={txn.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
-                  <td className="px-6 py-4 text-gray-500 dark:text-white font-mono text-xs">{txn.id}</td>
-                  <td className="px-6 py-4 font-semibold text-[#FC6B31]">{txn.orderId}</td>
-                  <td className="px-6 py-4">{txn.customerName}</td>
-                  <td className="px-6 py-4 text-right font-bold text-gray-900 dark:text-white">
-                    {txn.amount.toLocaleString()}
-                  </td>
-                  <td className="px-6 py-4 text-gray-500 dark:text-white">{txn.paymentMethod}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      txn.status === 'SUCCESS' ? 'bg-green-50 text-green-600 border border-green-100' : 
-                      txn.status === 'PENDING' ? 'bg-yellow-50 text-yellow-600 border border-yellow-100' :
-                      'bg-red-50 text-red-600 border border-red-100'
-                    }`}>
-                      {txn.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-gray-500 dark:text-white">{new Date(txn.date).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
-  );
+  return <LiveTable title="Transactions" icon={CreditCard} noun="payments" load={dashboardService.getPayments} columns={COLUMNS} />;
 }

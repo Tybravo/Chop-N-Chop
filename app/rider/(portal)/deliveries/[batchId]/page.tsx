@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -22,7 +23,7 @@ import { deliveryService } from "@/services/rider/delivery.service";
 export default function RiderBatchPage() {
   const { batchId } = useParams<{ batchId: string }>();
   const { refresh } = useRiderAuth();
-  const { data, error: loadError, reload } = useLoad(deliveryService.getMyBatches, 30000);
+  const { data, error: loadError, reload } = useLoad(deliveryService.getMyBatches, LIVE_MS);
   const { busy, error, setError, run } = useAction();
   const [openStop, setOpenStop] = useState("");
   const [isReporting, setIsReporting] = useState(false);

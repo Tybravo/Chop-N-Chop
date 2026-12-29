@@ -89,7 +89,7 @@ export default function OrderReceiptModal({ isOpen, onClose, order }: OrderRecei
     }
   };
 
-  const defaultVendor = order.vendorName || order.vendor || "ChopnChop Kitchen";
+  const defaultVendor = order.vendorName || order.vendor || "Your meals";
   
   const groupedItems = order.items.reduce((acc, item) => {
     const vName = item.vendorName || defaultVendor;

@@ -1,4 +1,4 @@
-import { adminApiClient } from '@/lib/axios';
+import { adminApiClient } from "@/lib/api/adminApiClient";
 import { PendingVendorApplication } from '@/types/vendor';
 import axios from 'axios';
 

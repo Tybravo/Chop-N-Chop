@@ -1,10 +1,11 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useVendorAuth } from "@/context/VendorAuthContext";
 import { vendorService } from "@/services/vendor/vendor.service";
-import { mealService } from "@/services/vendor/meal.service";
+import { mealService, VENDOR_DISHES_PAGE_SIZE } from "@/services/vendor/meal.service";
 import { VendorDish } from "@/types/vendor";
 import { ImageCropperModal } from "@/components/admin/categories/ImageCropperModal";
 import {
@@ -298,6 +299,11 @@ export default function ViewMealsPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+  // All pages that are open, in one call
+  useRefresh(async () => {
+    if (loading || loadingMore) return;
+    setDishes((await mealService.getVendorDishesPage(0, (page + 1) * VENDOR_DISHES_PAGE_SIZE)).content);
+  });
 
   const filteredDishes = useMemo(() => {
     if (!searchQuery.trim()) return dishes;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { authService } from "@/services/vendor/auth.service";
-import { Lock, Bell, Loader2, X } from "lucide-react";
+import { Lock, Loader2, X } from "lucide-react";
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(false);
@@ -13,13 +13,6 @@ export default function SettingsPage() {
     current: "",
     new: "",
     confirm: ""
-  });
-
-  const [notifications, setNotifications] = useState({
-    emailOrders: true,
-    emailPayouts: true,
-    smsOrders: false,
-    pushAlerts: true
   });
 
   const handlePinSubmit = async (e: React.FormEvent) => {
@@ -55,10 +48,6 @@ export default function SettingsPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleNotifToggle = (key: keyof typeof notifications) => {
-    setNotifications(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
   return (
@@ -106,45 +95,6 @@ export default function SettingsPage() {
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Update PIN"}
           </button>
         </form>
-      </div>
-
-      {/* Notification Settings */}
-      <div className="admin-card p-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-800 pb-3 mb-4 flex items-center gap-2">
-          <Bell className="w-5 h-5 text-[#FC6B31]" /> Notification Preferences
-        </h3>
-        
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-gray-900 dark:text-white">Email: New Orders</p>
-              <p className="text-sm text-gray-500">Receive an email when a new order arrives.</p>
-            </div>
-            <button onClick={() => handleNotifToggle('emailOrders')} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${notifications.emailOrders ? 'bg-[#FC6B31]' : 'bg-gray-200 dark:bg-gray-700'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${notifications.emailOrders ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-          
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-gray-900 dark:text-white">Email: Payouts</p>
-              <p className="text-sm text-gray-500">Receive an email when a payout is processed.</p>
-            </div>
-            <button onClick={() => handleNotifToggle('emailPayouts')} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${notifications.emailPayouts ? 'bg-[#FC6B31]' : 'bg-gray-200 dark:bg-gray-700'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${notifications.emailPayouts ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-gray-900 dark:text-white">SMS: New Orders</p>
-              <p className="text-sm text-gray-500">Receive an SMS when a new order arrives.</p>
-            </div>
-            <button onClick={() => handleNotifToggle('smsOrders')} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${notifications.smsOrders ? 'bg-[#FC6B31]' : 'bg-gray-200 dark:bg-gray-700'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${notifications.smsOrders ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

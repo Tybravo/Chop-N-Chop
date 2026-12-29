@@ -1,12 +1,12 @@
 import { Edit, Eye, Loader2, Pause, Play, Trash2 } from "lucide-react";
 
-export type WindowAction = "view" | "edit" | "suspend" | "reactivate" | "delete";
+export type WindowAction = "view" | "edit" | "deactivate" | "activate" | "delete";
 
 const ACTIONS: Record<WindowAction, { label: string; icon: React.ElementType; look: string }> = {
   view: { label: "View", icon: Eye, look: "bg-[#FC6B31] border-[#c04f1d] hover:bg-[#e55a20]" },
   edit: { label: "Edit", icon: Edit, look: "bg-blue-600 border-blue-800 hover:bg-blue-500" },
-  suspend: { label: "Suspend", icon: Pause, look: "bg-gray-600 border-gray-800 hover:bg-gray-500" },
-  reactivate: { label: "Reactivate", icon: Play, look: "bg-green-600 border-green-800 hover:bg-green-500" },
+  deactivate: { label: "Deactivate", icon: Pause, look: "bg-gray-600 border-gray-800 hover:bg-gray-500" },
+  activate: { label: "Activate", icon: Play, look: "bg-green-600 border-green-800 hover:bg-green-500" },
   delete: { label: "Delete", icon: Trash2, look: "bg-red-600 border-red-800 hover:bg-red-500" },
 };
 
@@ -19,9 +19,9 @@ interface WindowActionsProps {
 }
 
 export function WindowActions({ isOpen, busy, disabled, onAction }: WindowActionsProps) {
-  const shown: WindowAction[] = ["view", "edit", isOpen ? "suspend" : "reactivate", "delete"];
+  const shown: WindowAction[] = ["view", "edit", isOpen ? "deactivate" : "activate", "delete"];
   return (
-    <div className="grid grid-cols-2 gap-2 xl:flex xl:justify-end">
+    <div className="grid grid-cols-2 gap-2">
       {shown.map((action) => {
         const { label, icon, look } = ACTIONS[action];
         const Icon = busy === action ? Loader2 : icon;

@@ -64,33 +64,21 @@
 // }
 
 
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
+import { appMetadata } from "@/lib/apps";
+import { NotificationProvider } from "@/context/NotificationContext";
 import CustomerClientWrapper from "./CustomerClientWrapper";
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  viewportFit: 'cover',
-  themeColor: "#FC6B31",
-};
 
 export const metadata: Metadata = {
   title: "Chop-n-Chop",
   description: "Scheduled food delivery.",
-  manifest: "/manifest.json", 
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "ChopnChop",
-  },
+  ...appMetadata("customer", "Chop'n Chop"),
 };
 
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <CustomerClientWrapper>
-      {children}
-    </CustomerClientWrapper>
+    <NotificationProvider>
+      <CustomerClientWrapper>{children}</CustomerClientWrapper>
+    </NotificationProvider>
   );
 }

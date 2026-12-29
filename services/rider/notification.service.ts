@@ -1,14 +1,4 @@
-import { riderApiClient } from "@/lib/axios";
+import { riderApiClient } from "@/lib/api/riderApiClient";
+import { notificationsVia } from "@/services/shared/notification.service";
 
-export interface RiderNotification {
-  id: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAt: string;
-}
-
-export const notificationService = {
-  getAll: async (): Promise<RiderNotification[]> => (await riderApiClient.get("/api/v1/notifications")).data,
-  markAllAsRead: async () => { await riderApiClient.patch("/api/v1/notifications/read-all"); },
-};
+export const riderNotifications = notificationsVia(riderApiClient);

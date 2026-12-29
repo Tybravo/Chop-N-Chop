@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { useRefresh } from "@/hooks/useRefresh";
 import { VendorProfile } from "@/types/vendor";
 import { authService } from "@/services/vendor/auth.service";
 import { vendorService } from "@/services/vendor/vendor.service";
@@ -13,6 +14,9 @@ interface VendorAuthContextType {
   updateUser: (updates: Partial<VendorProfile>) => void;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** The profile couldn't be loaded, for example without a connection. */
+  isUnreachable: boolean;
+  retry: () => Promise<void>;
 }
 
 const VendorAuthContext = createContext<VendorAuthContextType | undefined>(undefined);
@@ -23,38 +27,25 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
   const router = useRouter();
   const pathname = usePathname();
 
-  // No vendor profile is kept in localStorage. On mount, if a bearer token
-  // exists, the authenticated vendor's profile is fetched straight from the
-  // backend (GET /api/v1/vendors/me/profile) using that token.
-  useEffect(() => {
-    let cancelled = false;
+  // Without a connection the token is still good, so the vendor stays signed in and the next try follows by itself
+  const [isUnreachable, setIsUnreachable] = useState(false);
 
-    const hydrate = async () => {
-      try {
-        const token =
-          typeof window !== "undefined"
-            ? localStorage.getItem("vendor_access_token")
-            : null;
-        if (!token) {
-          if (!cancelled) setIsLoading(false);
-          return;
-        }
-        const profile = await vendorService.getProfile();
-        if (!cancelled) setUser(profile);
-      } catch (error) {
-        // Token invalid/expired — the axios interceptor already clears it and
-        // redirects to "/". Keep the user signed out in memory.
-        console.warn("Vendor session hydration failed:", error);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    hydrate();
-    return () => {
-      cancelled = true;
-    };
+  // The profile is never kept on the device. It comes from the backend with the saved token.
+  const loadProfile = useCallback(async () => {
+    const hasToken = () => !!localStorage.getItem("vendor_access_token");
+    try {
+      const profile = hasToken() ? await vendorService.getProfile() : null;
+      setUser(profile);
+      setIsUnreachable(false);
+    } catch (error) {
+      console.warn("Couldn't load the vendor's profile", error);
+      setIsUnreachable(hasToken()); // The API client removes a token that the backend refuses
+    }
+    setIsLoading(false);
   }, []);
+
+  useEffect(() => { void Promise.resolve().then(loadProfile); }, [loadProfile]);
+  useRefresh(() => isUnreachable && loadProfile(), isUnreachable ? 5000 : null);
 
   useEffect(() => {
     if (!isLoading) {
@@ -62,12 +53,10 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
                           pathname.startsWith("/vendor/register") || 
                           pathname.startsWith("/vendor/verify-otp");
       
-      const isDashboardRoute = pathname.includes("/dashboard") || 
-                               pathname.includes("/prepare") || 
-                               pathname.includes("/ready");
+      const isDashboardRoute = /^\/vendor\/[^/]+\/./.test(pathname);
 
-      if (!user && isDashboardRoute) {
-        router.push("/");
+      if (!user && !isUnreachable && isDashboardRoute) {
+        router.push("/vendor/login");
       }
 
       if (user && isAuthRoute) {
@@ -77,7 +66,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
         router.push(`/vendor/${vendorEmail}/dashboard`);
       }
     }
-  }, [user, isLoading, pathname, router]);
+  }, [user, isLoading, isUnreachable, pathname, router]);
 
   const login = (userData: VendorProfile, token: string) => {
     setUser(userData);
@@ -95,8 +84,8 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
     });
   };
 
-  // Keep vendor status (approval / suspension / store online) in sync with the
-  // backend so the dashboard toggle and header reflect admin actions automatically.
+  // Keep vendor status (approval / suspension) in sync with the
+  // backend so the dashboard and header reflect admin actions automatically.
   useEffect(() => {
     if (!user) return;
 
@@ -113,8 +102,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
           const changed =
             current.vendorStatus !== status.vendorStatus ||
             current.kycStatus !== status.kycStatus ||
-            current.kycCompleted !== status.kycCompleted ||
-            current.isStoreOnline !== status.isStoreOnline;
+            current.kycCompleted !== status.kycCompleted;
 
           if (!changed) return current;
           return {
@@ -122,7 +110,6 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
             vendorStatus: status.vendorStatus,
             kycStatus: status.kycStatus,
             kycCompleted: status.kycCompleted,
-            isStoreOnline: status.isStoreOnline,
           };
         });
       } catch (error) {
@@ -157,7 +144,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
     setUser(null);
     // Only the token is ever stored; the profile never lives in localStorage.
     localStorage.removeItem("vendor_access_token");
-    router.push("/");
+    router.push("/vendor/login");
 
     try {
       await authService.logout();
@@ -167,7 +154,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <VendorAuthContext.Provider value={{ user, login, logout, updateUser, isAuthenticated: !!user, isLoading }}>
+    <VendorAuthContext.Provider value={{ user, login, logout, updateUser, isAuthenticated: !!user, isLoading, isUnreachable, retry: loadProfile }}>
       {children}
     </VendorAuthContext.Provider>
   );

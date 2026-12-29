@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { MapPin, ChevronDown, Wallet, Bell, Clock } from "lucide-react";
+import { MapPin, ChevronDown, Bell, Clock } from "lucide-react";
 import { DeliveryPicker } from "@/components/customer/delivery/DeliveryPicker";
 import { useDeliveryWindows } from "@/hooks/useDeliveryWindows";
 import { windowLabel } from "@/lib/delivery-windows";
@@ -11,14 +11,12 @@ import { useOrderContext } from "@/store/useOrderContext";
 import { useNotifications } from "@/context/NotificationContext";
 
 interface CustomerHeaderProps {
-  walletBalance: number;
   notificationCount?: number;
   isAuthenticated?: boolean;
   avatarUrl?: string | null;
 }
 
 export default function CustomerHeader({ 
-  walletBalance, 
   isAuthenticated, 
   avatarUrl 
 }: CustomerHeaderProps) {
@@ -76,18 +74,6 @@ export default function CustomerHeader({
       </button>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        {walletBalance > 0 && (
-          <button
-            type="button"
-            onClick={() => router.push("/customer/wallet")}
-            aria-label="Open wallet"
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full border border-gray-100 bg-white px-2 text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FC6B31] transition-colors dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800/50"
-          >
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden text-[11px] font-extrabold sm:inline">₦{(walletBalance / 1000).toFixed(1)}k</span>
-          </button>
-        )}
-
         <button
           type="button"
           onClick={() => router.push("/customer/notifications")}

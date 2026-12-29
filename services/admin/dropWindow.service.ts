@@ -1,9 +1,8 @@
-import { adminApiClient } from "@/lib/axios";
+import { adminApiClient } from "@/lib/api/adminApiClient";
 import {
   ConfigureDropWindowRequest,
   DeliveryTime,
   DropWindowResponse,
-  DropWindowType,
   NewDeliveryTime,
 } from "@/types/admin";
 import { formatApiError } from "@/lib/format-error";
@@ -12,19 +11,8 @@ const WINDOWS = "/api/v1/admin/drops/windows";
 const deliveryTimes = (menuId: string) => `/api/v1/admin/drops/menus/${menuId}/delivery-windows`;
 
 export const dropWindowService = {
-  /**
-   * Configure a structural delivery window container via
-   * POST /api/v1/admin/drops/windows.
-   */
-  configureWindow: async (
-    payload: ConfigureDropWindowRequest
-  ): Promise<DropWindowResponse> => {
-    try {
-      const response = await adminApiClient.post(WINDOWS, payload);
-      return response.data?.data || response.data;
-    } catch (error) {
-      throw new Error(formatApiError(error, "Failed to configure drop window"));
-    }
+  createWindow: async (payload: ConfigureDropWindowRequest): Promise<void> => {
+    await adminApiClient.post(WINDOWS, payload);
   },
 
   /** List all configured drop windows via GET /api/v1/admin/drops/windows. */
@@ -41,12 +29,13 @@ export const dropWindowService = {
     await adminApiClient.put(`${WINDOWS}/${windowId}`, payload);
   },
 
-  /** Stops new orders; orders already placed go on. */
-  suspendWindow: async (windowId: string): Promise<void> => {
+  /** Stops new orders; paid ones are still cooked and delivered. */
+  deactivateWindow: async (windowId: string): Promise<void> => {
     await adminApiClient.patch(`${WINDOWS}/${windowId}/suspend`);
   },
 
-  reactivateWindow: async (windowId: string): Promise<void> => {
+  /** Refused once the closing time has passed. */
+  activateWindow: async (windowId: string): Promise<void> => {
     await adminApiClient.patch(`${WINDOWS}/${windowId}/reactivate`);
   },
 
@@ -65,10 +54,4 @@ export const dropWindowService = {
   removeDeliveryTime: async (menuId: string, timeId: string): Promise<void> => {
     await adminApiClient.delete(`${deliveryTimes(menuId)}/${timeId}`);
   },
-
-  /**
-   * Type guard helper so UI chips can mark up selected window types safely.
-   */
-  isWindowType: (value: unknown): value is DropWindowType =>
-    ["BREAKFAST", "LUNCH", "DINNER", "ALL_DAY"].includes(String(value)),
 };

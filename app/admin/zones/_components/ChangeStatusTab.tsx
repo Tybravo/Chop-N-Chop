@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useState, useEffect } from "react";
 import { zoneService } from "@/services/admin/zone.service";
 import { Zone } from "@/types/admin";
@@ -14,6 +15,7 @@ export default function ChangeStatusTab() {
   useEffect(() => {
     loadZones();
   }, []);
+  useRefresh(async () => setZones(await zoneService.getZones()));
 
   const loadZones = async () => {
     try {

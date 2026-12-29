@@ -37,12 +37,14 @@ export function NextDrop() {
   const onSale = selected.drop.meals.filter((meal) => !meal.soldOut);
   const names = [...new Set(onSale.map((meal) => meal.name))];
   const more = names.length - MEALS_NAMED;
+  const prices = onSale.map((meal) => meal.currentPrice);
+  const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
   return (
     <div className="grid grid-cols-1 justify-between gap-6 sm:grid-cols-2 md:flex md:items-center md:gap-8">
       {names.length > 0 && <Fact icon={Soup} title="On the menu" text={names.slice(0, MEALS_NAMED).join(", ") + (more > 0 ? ` and ${more} more` : "")} />}
       <Fact icon={Clock} title="Order in time" text={orderingNote(selected)} />
       <Fact icon={Package} title="Delivery" text={windowLabel(selected)} />
-      {onSale.length > 0 && <Fact icon={Banknote} title="Meals from" text={naira(Math.min(...onSale.map((meal) => meal.currentPrice)))} />}
+      {onSale.length > 0 && <Fact icon={Banknote} title="Meal prices" text={lowest === highest ? naira(lowest) : `${naira(lowest)} to ${naira(highest)}`} />}
     </div>
   );
 }

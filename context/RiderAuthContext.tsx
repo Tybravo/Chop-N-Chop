@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { RiderProfile } from "@/types/rider";
-import { riderSession } from "@/lib/axios";
+import { riderSession } from "@/lib/api/riderApiClient";
 import { useLoad } from "@/hooks/useLoad";
 import { authService } from "@/services/rider/auth.service";
 import { profileService } from "@/services/rider/profile.service";

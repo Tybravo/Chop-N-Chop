@@ -1,5 +1,6 @@
 import { AxiosInstance } from "axios";
-import { adminApiClient, hubApiClient } from "@/lib/axios";
+import { adminApiClient } from "@/lib/api/adminApiClient";
+import { hubApiClient } from "@/lib/api/hubApiClient";
 import { HeldPayout, MoneyApprover, PayoutRequest, PayoutResult, RefundCandidate, StaffRole, WaitingRefund } from "@/types/money";
 
 const ORDERS = "/api/v1/admin/orders";

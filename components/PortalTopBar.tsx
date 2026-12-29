@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { homeOf } from "@/lib/apps";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
@@ -12,7 +14,7 @@ export default function PortalTopBar() {
   return (
     <header className="relative z-50 flex items-center justify-between w-full py-4 px-4 lg:px-[80px] bg-background border-b border-[#E5E7EB] dark:border-secondary-light/20">
       <div className="flex-shrink-0">
-        <Link href="/" className="flex items-center gap-2.5 group">
+        <Link href={homeOf(usePathname())} className="flex items-center gap-2.5 group">
           <Image
             src="/logo_icon.png"
             alt="Chop n Chop Icon"

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { ChefHat } from "lucide-react";
 import { ReceiveModal } from "@/components/hub/receiving/ReceiveModal";
@@ -16,7 +17,7 @@ import { HubDrop } from "@/types/hub";
 
 export function ExpectedMeals({ hubId, drop }: { hubId: string; drop: HubDrop }) {
   const load = useCallback(() => hubService.getExpected(hubId, drop.id), [hubId, drop.id]);
-  const { data, error, reload } = useLoad(load, 20000);
+  const { data, error, reload } = useLoad(load, LIVE_MS);
   const [receivingFrom, setReceivingFrom] = useState("");
   const [message, setMessage] = useState("");
 

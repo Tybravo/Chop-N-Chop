@@ -1,16 +1,18 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Menu, Bell, Shield, Smile, SlidersHorizontal, LogOut, Headset, AlertTriangle, FileText, ToggleLeft, ToggleRight, ClipboardList } from "lucide-react";
+import { Menu, Shield, Smile, SlidersHorizontal, LogOut, Headset, AlertTriangle, FileText, ClipboardList } from "lucide-react";
 import { useVendorAuth } from "@/context/VendorAuthContext";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { SafeAvatar } from "@/components/SafeAvatar";
+import { vendorNotifications } from "@/services/vendor/notification.service";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
-  const { user, updateUser, logout } = useVendorAuth();
+  const { user, logout } = useVendorAuth();
   const pathname = usePathname();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -30,18 +32,12 @@ export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isDropdownOpen]);
 
-  const toggleStoreStatus = () => {
-    if (user) {
-      updateUser({ isStoreOnline: !user.isStoreOnline });
-    }
-  };
-
   const kycNeedsAttention = user && (user.kycStatus === "NOT_SUBMITTED" || user.kycStatus === "PENDING_REVIEW" || user.kycStatus === "REJECTED");
 
   const CENTER_LINKS = [
     { name: "Dashboard", href: `${base}/dashboard` },
     { name: "Kitchen/Menu", href: `${base}/meals` },
-    { name: "Live Orders", href: `${base}/orders` },
+    { name: "Drops", href: `${base}/drops` },
     { name: "Wallet", href: `${base}/payout` },
   ];
 
@@ -74,10 +70,9 @@ export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
             />
           </Link>
           {user && (
-            <span className="flex items-center gap-2 px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm font-medium border border-green-200 shadow-[0_0_15px_rgba(34,197,94,0.3)] transition-shadow">
+            <span className="hidden sm:flex items-center gap-2 px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm font-medium border border-green-200 shadow-[0_0_15px_rgba(34,197,94,0.3)] transition-shadow">
               <Shield className="w-4 h-4" />
-              <span className="hidden sm:inline">Vendor Only</span>
-              <span className="sm:hidden">Vendor</span>
+              <span>Vendor Only</span>
             </span>
           )}
         </div>
@@ -104,28 +99,6 @@ export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
       </nav>
 
       <div className="flex items-center gap-3">
-        {/* Store Status Toggle */}
-        {user && (
-          <button
-            onClick={toggleStoreStatus}
-            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-            aria-label={user.isStoreOnline ? "Take store offline" : "Bring store online"}
-            disabled={user.vendorStatus === "PENDING" || user.vendorStatus === "SUSPENDED" || !user.kycCompleted}
-          >
-            {user.isStoreOnline ? (
-              <>
-                <ToggleRight className="w-5 h-5 text-emerald-500" />
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Online</span>
-              </>
-            ) : (
-              <>
-                <ToggleLeft className="w-5 h-5 text-gray-400" />
-                <span className="text-xs font-semibold text-gray-500">Offline</span>
-              </>
-            )}
-          </button>
-        )}
-
         {/* KYC Alert Badge */}
         {kycNeedsAttention && (
           <Link
@@ -144,22 +117,18 @@ export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
           </Link>
         )}
 
-        {/* Manifest — routes to vendor production manifest */}
+        {/* The meals sold, added up */}
         <Link
           href={`${base}/manifest`}
           className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#FC6B31] hover:bg-[#e55a2b] text-white text-sm font-bold tracking-wide shadow-sm transition-colors"
-          aria-label="View production manifest"
         >
           <ClipboardList className="w-4 h-4" />
-          Manifest
+          What to cook
         </Link>
 
         <ThemeToggle />
 
-        <button className="relative p-2 text-gray-600 dark:text-gray-300 hover:text-[#FC6B31] transition-colors">
-          <Bell className="w-6 h-6" />
-          <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-gray-900"></span>
-        </button>
+        <NotificationBell href={`${base}/notifications`} service={vendorNotifications} />
 
         {/* Profile Dropdown */}
         <div className="relative" ref={dropdownRef}>
@@ -179,8 +148,8 @@ export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
 
           {isDropdownOpen && (
             <div className="absolute right-0 mt-3 w-72 bg-white dark:bg-[#111827] border border-gray-100 dark:border-gray-800 rounded-[2rem] shadow-2xl py-8 px-6 z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-center">
-              <h3 className="text-gray-900 dark:text-white text-xl font-bold mb-1">{user?.businessName || "Vendor"}</h3>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">{user?.email || "vendor@chopnchop.com"}</p>
+              <h3 className="text-gray-900 dark:text-white text-xl font-bold mb-1">{user?.businessName}</h3>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">{user?.email}</p>
 
               <div className="flex flex-col gap-3">
                 <Link
@@ -224,22 +193,6 @@ export function VendorHeader({ onMenuClick }: { onMenuClick: () => void }) {
             </div>
           )}
         </div>
-
-        {/* Mobile store toggle */}
-        {user && (
-          <button
-            onClick={toggleStoreStatus}
-            className="sm:hidden p-2 text-gray-600 dark:text-gray-300 hover:text-[#FC6B31] transition-colors"
-            aria-label={user.isStoreOnline ? "Take store offline" : "Bring store online"}
-            disabled={user.vendorStatus === "PENDING" || user.vendorStatus === "SUSPENDED" || !user.kycCompleted}
-          >
-            {user.isStoreOnline ? (
-              <ToggleRight className="w-6 h-6 text-emerald-500" />
-            ) : (
-              <ToggleLeft className="w-6 h-6 text-gray-400" />
-            )}
-          </button>
-        )}
       </div>
     </header>
   );

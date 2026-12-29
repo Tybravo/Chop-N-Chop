@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useVendorAuth } from "@/context/VendorAuthContext";
 import { vendorService } from "@/services/vendor/vendor.service";
+import { useLoad } from "@/hooks/useLoad";
 import { mealService } from "@/services/vendor/meal.service";
 import { ImageCropperModal } from "@/components/admin/categories/ImageCropperModal";
 import { CUSTOMER_ORDERING_WINDOW_OPTIONS } from "@/lib/vendor-meal-windows";
@@ -39,17 +40,6 @@ const PREPARATION_TIME_OPTIONS = [
   "12 hours",
   "18 hours",
   "24 hours",
-];
-
-const CATEGORY_OPTIONS = [
-  "Rice Meals",
-  "Swallow & Soups",
-  "Noodles & Pasta",
-  "Grills",
-  "Small Chops & Snacks",
-  "Pastries & Bakery",
-  "Beverages",
-  "Desserts",
 ];
 
 // The Ordering Window options now live in lib/vendor-meal-windows.ts
@@ -183,6 +173,7 @@ export default function AddMealPage() {
   const email = params.email as string;
   const { user } = useVendorAuth();
 
+  const { data: categories } = useLoad(mealService.getCategories);
   const [vendorId, setVendorId] = useState("");
   const [resolvingVendor, setResolvingVendor] = useState(true);
 
@@ -696,7 +687,7 @@ export default function AddMealPage() {
                   <option value="" disabled>
                     Select Category...
                   </option>
-                  {CATEGORY_OPTIONS.map((option) => (
+                  {categories?.map((option) => (
                     <option key={option} value={option}>
                       {option}
                     </option>

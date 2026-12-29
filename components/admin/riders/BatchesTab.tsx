@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback, useState } from "react";
 import { ReasonModal } from "@/components/admin/riders/ReasonModal";
 import { BatchSummary } from "@/components/rider/batches/BatchSummary";
@@ -12,7 +13,7 @@ import { useAction } from "@/hooks/useAction";
 import { useLoad } from "@/hooks/useLoad";
 import { APPLICATION_STATUS, BATCH_STATUS, batchNumber, FAILURE_REASONS, STOP_STATUS, Tone, VEHICLES } from "@/lib/rider-labels";
 import { riderService } from "@/services/admin/rider.service";
-import { lagosToday } from "@/services/customer/menu.service";
+import { lagosToday } from "@/lib/lagos-time";
 import { BatchApplication, BatchDetails, BatchStatus, RiderProfile, StopStatus } from "@/types/rider";
 
 // The labels written for riders wouldn't make sense to staff here
@@ -26,7 +27,7 @@ const relabel = (known: { label: string; tone: Tone }, label?: string) => ({ ...
 export function BatchesTab({ riders, onChanged }: { riders: RiderProfile[]; onChanged: () => Promise<void> }) {
   const [date, setDate] = useState(lagosToday);
   const loadBatches = useCallback(() => riderService.getBatches(date), [date]);
-  const { data: batches, error: loadError, reload } = useLoad(loadBatches, 30000);
+  const { data: batches, error: loadError, reload } = useLoad(loadBatches, LIVE_MS);
   const { busy, error, setError, run } = useAction();
 
   const change = async (name: string, action: () => Promise<void>) => {
@@ -91,7 +92,7 @@ function BatchCard({ details: { batch, riderId, riderName, stops }, riders, isBu
 
 function Applications({ batchId, isBusy, change }: { batchId: string } & Pick<BatchCardProps, "isBusy" | "change">) {
   const loadApplications = useCallback(() => riderService.getApplications(batchId), [batchId]);
-  const { data: applications, error, reload } = useLoad(loadApplications, 30000);
+  const { data: applications, error, reload } = useLoad(loadApplications, LIVE_MS);
   const [declining, setDeclining] = useState<BatchApplication | null>(null);
 
   const decide = async (id: string, action: () => Promise<void>) => {

@@ -21,8 +21,8 @@ export function VendorBanner() {
             <p className="text-sm text-yellow-800 dark:text-yellow-200">
               <span className="font-semibold">
                 {user.kycStatus === "NOT_SUBMITTED" 
-                  ? "KYC not submitted. Withdrawals are locked." 
-                  : "KYC rejected. Please correct and resubmit. Withdrawals are locked."
+                  ? "Send your business documents. Until they are approved you can withdraw at most ₦100,000 in total." 
+                  : "We couldn't accept your documents. Please correct them and send them again."
                 }
               </span>
             </p>
@@ -31,7 +31,7 @@ export function VendorBanner() {
             href={`/vendor/${vendorEmail}/kyc`}
             className="shrink-0 text-sm font-medium text-yellow-700 dark:text-yellow-400 hover:text-yellow-800 dark:hover:text-yellow-300 flex items-center bg-yellow-100 dark:bg-yellow-800/50 px-3 py-1.5 rounded-full transition-colors self-end sm:self-auto"
           >
-            {user.kycStatus === "NOT_SUBMITTED" ? "Complete KYC" : "Fix KYC"} <ChevronRight className="w-4 h-4 ml-1" />
+            {user.kycStatus === "NOT_SUBMITTED" ? "Send documents" : "Correct them"} <ChevronRight className="w-4 h-4 ml-1" />
           </Link>
         </div>
       </div>
@@ -45,7 +45,7 @@ export function VendorBanner() {
         <div className="flex items-start sm:items-center gap-3 max-w-7xl mx-auto w-full">
           <FileText className="w-5 h-5 text-blue-600 dark:text-blue-500 shrink-0 mt-0.5 sm:mt-0" />
           <p className="text-sm text-blue-800 dark:text-blue-200">
-            <span className="font-semibold">KYC under review.</span> Your store is currently paused.
+            <span className="font-semibold">We&apos;re reviewing your documents.</span> We&apos;ll email you as soon as it&apos;s done.
           </p>
         </div>
       </div>
@@ -59,7 +59,7 @@ export function VendorBanner() {
         <div className="flex items-start sm:items-center gap-3 max-w-7xl mx-auto w-full">
           <Shield className="w-5 h-5 text-blue-600 dark:text-blue-500 shrink-0 mt-0.5 sm:mt-0" />
           <p className="text-sm text-blue-800 dark:text-blue-200">
-            <span className="font-semibold">Vendor application pending approval.</span> Your store is currently paused.
+            <span className="font-semibold">We&apos;re reviewing your vendor application.</span> We&apos;ll email you as soon as it&apos;s done.
           </p>
         </div>
       </div>

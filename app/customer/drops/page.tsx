@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,7 +30,7 @@ export default function DropsPage() {
   const [tab, setTab] = useState<Tab>("active");
   const [older, setOlder] = useState<OrderPage[]>([]);
   const [receipt, setReceipt] = useState<CustomerOrder | null>(null);
-  const { data, error, reload } = useLoad(loadNewest, 60_000);
+  const { data, error, reload } = useLoad(loadNewest, LIVE_MS);
   const { busy, error: olderError, setError: setOlderError, run } = useAction();
 
   const pages = data ? [data, ...older] : [];

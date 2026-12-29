@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import Link from "next/link";
 import { Bike, ChevronRight } from "lucide-react";
 import { trackingPath } from "@/components/customer/orders/OrderCard";
@@ -10,7 +11,7 @@ import { orderService } from "@/services/customer/order.service";
 
 /** The order the customer is waiting for. Shows nothing when there is none, or when it can't be loaded. */
 export default function ActiveOrderTracker() {
-  const { data: order } = useLoad(orderService.getActive, 60_000);
+  const { data: order } = useLoad(orderService.getActive, LIVE_MS);
   if (!order) return null;
 
   return (

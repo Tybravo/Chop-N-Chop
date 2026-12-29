@@ -10,12 +10,8 @@ import {
   ArrowLeft, 
   Moon, 
   Sun, 
-  Bell, 
-  ShieldAlert, 
-  Smartphone, 
   KeyRound, 
   ChevronRight,
-  Mail,
 } from "lucide-react";
 
 export default function SettingsPage() {
@@ -23,11 +19,6 @@ export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
   
   const isMounted = useMounted();
-
-  const [smsAlerts, setSmsAlerts] = useState(true);
-  const [emailDigests, setEmailDigests] = useState(true);
-  const [pushNotifications, setPushNotifications] = useState(false);
-  const [biometrics, setBiometrics] = useState(false);
 
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 
@@ -98,127 +89,11 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* NOTIFICATIONS SECTION */}
-        <section className="space-y-2">
-          <h2 className="text-[13px] font-extrabold text-gray-500 uppercase tracking-wider px-2">Notifications</h2>
-          <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-2 border border-gray-100 dark:border-zinc-800 shadow-sm space-y-1">
-            
-            <div className="flex items-center justify-between p-3 rounded-2xl">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-950/30 text-blue-600 flex items-center justify-center">
-                  <Bell className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <span className="text-sm font-bold text-gray-900 dark:text-white block">SMS Alerts</span>
-                  <span className="text-[11px] text-gray-400">Dispatch & arrival texts</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={smsAlerts}
-                onClick={() => setSmsAlerts(!smsAlerts)}
-                className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 ease-in-out focus:outline-none shadow-inner ${
-                  smsAlerts ? "bg-[#FC6B31]/20 border-[#FC6B31]" : "bg-gray-200 dark:bg-zinc-800 border-gray-300 dark:border-zinc-700"
-                }`}
-              >
-                <span className={`absolute left-2 text-[9px] font-extrabold text-[#FC6B31] ${smsAlerts ? "opacity-100" : "opacity-0"}`}>ON</span>
-                <span className={`absolute right-2 text-[9px] font-extrabold text-gray-400 ${!smsAlerts ? "opacity-100" : "opacity-0"}`}>OFF</span>
-                <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-300 ease-in-out ${
-                  smsAlerts ? "translate-x-8 bg-[#FC6B31]" : "translate-x-1 bg-gray-400"
-                }`} />
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-2xl">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 flex items-center justify-center">
-                  <Smartphone className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <span className="text-sm font-bold text-gray-900 dark:text-white block">Push Notifications</span>
-                  <span className="text-[11px] text-gray-400">In-app alerts & updates</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={pushNotifications}
-                onClick={() => setPushNotifications(!pushNotifications)}
-                className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 ease-in-out focus:outline-none shadow-inner ${
-                  pushNotifications ? "bg-[#FC6B31]/20 border-[#FC6B31]" : "bg-gray-200 dark:bg-zinc-800 border-gray-300 dark:border-zinc-700"
-                }`}
-              >
-                <span className={`absolute left-2 text-[9px] font-extrabold text-[#FC6B31] ${pushNotifications ? "opacity-100" : "opacity-0"}`}>ON</span>
-                <span className={`absolute right-2 text-[9px] font-extrabold text-gray-400 ${!pushNotifications ? "opacity-100" : "opacity-0"}`}>OFF</span>
-                <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-300 ease-in-out ${
-                  pushNotifications ? "translate-x-8 bg-[#FC6B31]" : "translate-x-1 bg-gray-400"
-                }`} />
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-2xl">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-950/30 text-purple-600 flex items-center justify-center">
-                  <Mail className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <span className="text-sm font-bold text-gray-900 dark:text-white block">Email Digests</span>
-                  <span className="text-[11px] text-gray-400">Weekly summary emails</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={emailDigests}
-                onClick={() => setEmailDigests(!emailDigests)}
-                className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 ease-in-out focus:outline-none shadow-inner ${
-                  emailDigests ? "bg-[#FC6B31]/20 border-[#FC6B31]" : "bg-gray-200 dark:bg-zinc-800 border-gray-300 dark:border-zinc-700"
-                }`}
-              >
-                <span className={`absolute left-2 text-[9px] font-extrabold text-[#FC6B31] ${emailDigests ? "opacity-100" : "opacity-0"}`}>ON</span>
-                <span className={`absolute right-2 text-[9px] font-extrabold text-gray-400 ${!emailDigests ? "opacity-100" : "opacity-0"}`}>OFF</span>
-                <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-300 ease-in-out ${
-                  emailDigests ? "translate-x-8 bg-[#FC6B31]" : "translate-x-1 bg-gray-400"
-                }`} />
-              </button>
-            </div>
-
-          </div>
-        </section>
-
         {/* SECURITY SECTION */}
         <section className="space-y-2">
           <h2 className="text-[13px] font-extrabold text-gray-500 uppercase tracking-wider px-2">Security</h2>
           <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-2 border border-gray-100 dark:border-zinc-800 shadow-sm space-y-1">
             
-            <div className="flex items-center justify-between p-3 rounded-2xl">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-950/30 text-purple-600 flex items-center justify-center">
-                  <ShieldAlert className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <span className="text-sm font-bold text-gray-900 dark:text-white block">Biometric Login</span>
-                  <span className="text-[11px] text-gray-400">FaceID / Fingerprint</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={biometrics}
-                onClick={() => setBiometrics(!biometrics)}
-                className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 ease-in-out focus:outline-none shadow-inner ${
-                  biometrics ? "bg-[#FC6B31]/20 border-[#FC6B31]" : "bg-gray-200 dark:bg-zinc-800 border-gray-300 dark:border-zinc-700"
-                }`}
-              >
-                <span className={`absolute left-2 text-[9px] font-extrabold text-[#FC6B31] ${biometrics ? "opacity-100" : "opacity-0"}`}>ON</span>
-                <span className={`absolute right-2 text-[9px] font-extrabold text-gray-400 ${!biometrics ? "opacity-100" : "opacity-0"}`}>OFF</span>
-                <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-300 ease-in-out ${
-                  biometrics ? "translate-x-8 bg-[#FC6B31]" : "translate-x-1 bg-gray-400"
-                }`} />
-              </button>
-            </div>
-
             {/* Change PIN Button Trigger */}
             <button 
               onClick={() => (customerSession.exists() ? setIsPinModalOpen(true) : router.push("/customer/login"))}

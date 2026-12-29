@@ -44,7 +44,7 @@ export default function RiderRegisterPage() {
   };
 
   return (
-    <AuthCard title="Become a Rider" description="Deliver planned batches in your own area." back={{ href: "/", label: "Back to Home" }}>
+    <AuthCard title="Become a Rider" description="Deliver planned batches in your own area." back={{ href: "/rider", label: "Back to Home" }}>
       <form onSubmit={handleRegister} className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <TextField label="First Name" icon={User} autoComplete="given-name" value={form.firstName} onChange={set("firstName")} required />

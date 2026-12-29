@@ -1,4 +1,4 @@
-import { hubApiClient } from "@/lib/axios";
+import { hubApiClient } from "@/lib/api/hubApiClient";
 import { DropoffPayload, ExpectedDropoffs, Hub, HubBatch, HubDrop, PackingOrder } from "@/types/hub";
 
 export const hubService = {

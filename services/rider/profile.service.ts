@@ -1,4 +1,4 @@
-import { riderApiClient } from "@/lib/axios";
+import { riderApiClient } from "@/lib/api/riderApiClient";
 import { RiderProfile, RiderStatus } from "@/types/rider";
 
 export interface KycPayload {

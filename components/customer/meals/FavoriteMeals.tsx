@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import Image from "next/image";
 import Link from "next/link";
 import { DropCarousel } from "@/components/customer/delivery/DropCarousel";
@@ -40,7 +41,7 @@ function NotOnSale({ favorite }: { favorite: Favorite }) {
 export function FavoriteMeals() {
   const favorites = useFavorites((state) => state.favorites);
   const { error: favoritesError, reload: reloadFavorites } = useLoad(useFavorites.getState().load);
-  const { data: past, error: pastError } = useLoad(loadOrders);
+  const { data: past, error: pastError } = useLoad(loadOrders, LIVE_MS);
   const { meals, error, isLoading, isHubLoading, reload } = useMenu();
 
   if (error || isLoading || isHubLoading) return <LoadState error={error} onRetry={reload} />;

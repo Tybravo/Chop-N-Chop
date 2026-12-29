@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle, Home, LogIn, Loader2 } from "lucide-react";
 import PortalTopBar from "@/components/PortalTopBar";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 function ApplicationPendingContent() {
   const searchParams = useSearchParams();
@@ -53,7 +54,7 @@ function ApplicationPendingContent() {
 
         <div className="flex flex-col sm:flex-row gap-3">
           <Link
-            href="/"
+            href="/vendor"
             className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
             <Home className="w-5 h-5" />
@@ -70,8 +71,8 @@ function ApplicationPendingContent() {
 
         <p className="mt-6 text-xs text-gray-500 dark:text-gray-400">
           Need help? Contact our support team at{" "}
-          <a href="mailto:support@chopnchop.com" className="text-[#FC6B31] hover:underline">
-            support@chopnchop.com
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#FC6B31] hover:underline">
+            {SUPPORT_EMAIL}
           </a>
         </p>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import { ReasonModal } from "@/components/admin/riders/ReasonModal";
 import { DocumentLink } from "@/components/admin/riders/RidersTab";
@@ -17,7 +18,7 @@ const typeLabel = (type: string) => ({ ...FAILURE_REASONS, ...INCIDENT_TYPES } a
 const loadOpen = () => riderService.getIncidents();
 
 export function IncidentsTab() {
-  const { data: incidents, error: loadError, reload } = useLoad(loadOpen, 30000);
+  const { data: incidents, error: loadError, reload } = useLoad(loadOpen, LIVE_MS);
   const { busy, error, setError, run } = useAction();
   const [closing, setClosing] = useState<{ incident: Incident; status: IncidentStatus } | null>(null);
 

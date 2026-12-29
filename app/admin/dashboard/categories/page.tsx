@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import axios from "axios";
@@ -56,6 +57,7 @@ export default function CategoriesPage() {
   useEffect(() => {
     fetchCategories();
   }, []);
+  useRefresh(async () => setCategories(await categoryService.getCategories()));
 
   const handleToggleStatus = async (id: string, currentStatus: boolean) => {
     try {

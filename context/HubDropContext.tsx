@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { useLoad } from "@/hooks/useLoad";
-import { lagosTime } from "@/services/customer/menu.service";
+import { lagosTime } from "@/lib/lagos-time";
 import { hubService } from "@/services/hub/hub.service";
 import { HubDrop } from "@/types/hub";
 

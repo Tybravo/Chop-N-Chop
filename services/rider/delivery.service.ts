@@ -1,4 +1,4 @@
-import { riderApiClient } from "@/lib/axios";
+import { riderApiClient } from "@/lib/api/riderApiClient";
 import type { Coordinates } from "@/lib/map-location";
 import { BatchDetails, FailureReason, PickupManifest } from "@/types/rider";
 

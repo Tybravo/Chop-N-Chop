@@ -5,14 +5,11 @@ import Link from "next/link";
 import {
   LayoutGrid,
   ShoppingCart,
-  ChefHat,
   Truck,
   MapPin,
   Settings,
   LogOut,
   Headset,
-  SquareDashedBottom,
-  Crosshair,
   ArrowRightToLine,
   ArrowLeftToLine,
   Users,
@@ -39,8 +36,6 @@ const MENU_ITEMS: MenuItem[] = [
   { name: "Categories", href: "/admin/dashboard/categories", icon: Layers },
   { name: "Admins", href: "/admin/dashboard/admins", icon: Shield, role: "SUPER_ADMIN" },
   { name: "Orders", href: "/admin/dashboard/orders", icon: ShoppingCart },
-  { name: "Batches", href: "/admin/batches", icon: SquareDashedBottom },
-  { name: "Kitchen", href: "/admin/kitchen", icon: ChefHat },
   { name: "Customers", href: "/admin/dashboard/customers", icon: Users },
   { name: "Vendors", href: "/admin/dashboard/vendors", icon: Store },
   { name: "Riders", href: "/admin/dashboard/riders", icon: Truck },
@@ -49,7 +44,6 @@ const MENU_ITEMS: MenuItem[] = [
   { name: "Drop Off Window", href: "/admin/drop-window", icon: Clock3 },
   { name: "Transactions", href: "/admin/dashboard/transactions", icon: CreditCard },
   { name: "Payouts & Refunds", href: "/admin/dashboard/approvals", icon: Banknote },
-  { name: "Delivery Status", href: "/admin/delivery", icon: Crosshair },
   { name: "Analytics", href: "/admin/dashboard/analytics", icon: BarChart3 },
 ];
 

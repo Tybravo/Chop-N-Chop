@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useCallback } from "react";
 import { Bike, CheckCircle, Clock, Package } from "lucide-react";
 import { LoadState } from "@/components/rider/common/LoadState";
@@ -52,7 +53,7 @@ function BatchCard({ batch }: { batch: HubBatch }) {
 
 export function BatchList({ hubId, dropId }: { hubId: string; dropId: string }) {
   const load = useCallback(() => hubService.getBatches(hubId, dropId), [hubId, dropId]);
-  const { data, error, reload } = useLoad(load, 20000);
+  const { data, error, reload } = useLoad(load, LIVE_MS);
 
   if (!data) return <LoadState error={error} onRetry={reload} />;
 

@@ -1,31 +1,17 @@
-import { DashboardData, Customer, Vendor, Transaction, Order } from "@/types/admin";
-import { MOCK_DASHBOARD_DATA, MOCK_CUSTOMERS, MOCK_VENDORS, MOCK_TRANSACTIONS } from "@/lib/mock/admin.mock";
+import { adminApiClient } from "@/lib/api/adminApiClient";
+import type { AdminCustomer, AdminOrder, AdminOverview, AdminPayment, Page } from "@/types/admin";
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const OVERVIEW = "/api/v1/admin/overview";
+const PAGE_SIZE = 20;
 
+const getPage = async <T>(url: string, page: number, params = {}): Promise<Page<T>> =>
+  (await adminApiClient.get(url, { params: { page, size: PAGE_SIZE, ...params } })).data;
+
+/** All lists start with the newest. Pages count from 0. */
 export const dashboardService = {
-  async getDashboardData(): Promise<DashboardData> {
-    await delay(800);
-    return MOCK_DASHBOARD_DATA;
-  },
-
-  async getCustomers(): Promise<Customer[]> {
-    await delay(500);
-    return MOCK_CUSTOMERS;
-  },
-
-  async getVendors(): Promise<Vendor[]> {
-    await delay(500);
-    return MOCK_VENDORS;
-  },
-
-  async getOrders(): Promise<Order[]> {
-    await delay(500);
-    return MOCK_DASHBOARD_DATA.recentOrders;
-  },
-
-  async getTransactions(): Promise<Transaction[]> {
-    await delay(500);
-    return MOCK_TRANSACTIONS;
-  }
+  getOverview: async (): Promise<AdminOverview> => (await adminApiClient.get(OVERVIEW)).data,
+  /** `search` is part of an order number. */
+  getOrders: (page: number, search?: string) => getPage<AdminOrder>("/api/v1/admin/orders", page, { brand: "CHOP_N_CHOP", search }),
+  getCustomers: (page: number) => getPage<AdminCustomer>(`${OVERVIEW}/customers`, page),
+  getPayments: (page: number) => getPage<AdminPayment>(`${OVERVIEW}/payments`, page),
 };

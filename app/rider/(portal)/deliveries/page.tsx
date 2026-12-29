@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import Link from "next/link";
 import { ArrowRight, Bike } from "lucide-react";
 import { BatchSummary } from "@/components/rider/batches/BatchSummary";
@@ -12,7 +13,7 @@ import { BATCH_STATUS, batchNumber } from "@/lib/rider-labels";
 import { deliveryService } from "@/services/rider/delivery.service";
 
 export default function RiderDeliveriesPage() {
-  const { data, error, reload } = useLoad(deliveryService.getMyBatches, 30000);
+  const { data, error, reload } = useLoad(deliveryService.getMyBatches, LIVE_MS);
   if (!data) return <LoadState error={error} onRetry={reload} />;
 
   return (

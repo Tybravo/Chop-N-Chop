@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useState, useEffect } from "react";
 import { zoneService } from "@/services/admin/zone.service";
 import { hubService } from "@/services/admin/hub.service";
@@ -63,6 +64,7 @@ export default function UpdateZoneTab() {
     };
     loadHubs();
   }, []);
+  useRefresh(async () => setZones(await zoneService.getZones()));
 
   // ---- View ----
   const handleView = async (zone: Zone) => {
@@ -126,8 +128,7 @@ export default function UpdateZoneTab() {
         description: editForm.description,
         baseDeliveryFee: Number(editForm.baseDeliveryFee),
         estimatedDeliveryMinutes: Number(editForm.estimatedDeliveryMinutes),
-        hubId: editForm.hubId || "00000000-0000-0000-0000-000000000000",
-        boundaryWkt: "POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))",
+        hubId: editForm.hubId,
       };
 
       await zoneService.updateZone(editZone.id, payload);
@@ -487,6 +488,7 @@ export default function UpdateZoneTab() {
                   Assign Hub <span className="text-red-500">*</span>
                 </label>
                 <select
+                  required
                   value={editForm.hubId}
                   onChange={(e) => setEditForm({ ...editForm, hubId: e.target.value })}
                   className="w-full p-2.5 bg-gray-50 dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FC6B31] dark:text-white dark:[&>option]:bg-gray-900"

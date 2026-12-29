@@ -53,8 +53,8 @@ const toVendorProfileFromDetail = (
   return {
     id: (detail?.vendorId || "") as string,
     email: (account?.email || "") as string,
-    businessName: (onboarding?.businessName || "Vendor Business") as string,
-    ownerName: (onboarding?.ownerName || "Vendor Owner") as string,
+    businessName: (onboarding?.businessName || "") as string,
+    ownerName: (onboarding?.ownerName || "") as string,
     // Immutable account identity — never sourced from onboarding.
     phone: (account?.phone || "") as string,
     // Editable vendor contact phone. If the backend has not yet stored a
@@ -65,11 +65,8 @@ const toVendorProfileFromDetail = (
     businessCategory: (onboarding?.businessCategory || "") as string,
     businessDescription: (onboarding?.businessDescription || "") as string,
     logoUrl: (onboarding?.profilePictureUrl || "") as string,
-    vendorStatus: (store?.status || "PENDING") as VendorProfile["vendorStatus"],
-    kycStatus: ("NOT_SUBMITTED") as VendorProfile["kycStatus"],
+    vendorStatus: store?.status as VendorProfile["vendorStatus"],
     kycCompleted: (kyc?.kycCompleted ?? false) as boolean,
-    isStoreOnline: (store?.storeOnline ?? false) as boolean,
-    joinedAt: (account?.createdAt || new Date().toISOString()) as string,
   };
 };
 
@@ -143,13 +140,7 @@ export const vendorService = {
 
   getStatus: async (): Promise<VendorStatusData> => {
     const response = await vendorApiClient.get("/api/v1/vendors/me/status");
-    const data = response.data?.data || response.data;
-    return {
-      vendorStatus: (data?.vendorStatus || "PENDING") as VendorStatusData["vendorStatus"],
-      kycStatus: (data?.kycStatus || "NOT_SUBMITTED") as VendorStatusData["kycStatus"],
-      kycCompleted: data?.kycCompleted ?? false,
-      isStoreOnline: data?.isStoreOnline ?? false,
-    };
+    return response.data.data;
   },
 
   getManifest: async (date: string, hubId?: string): Promise<ManifestResponse> => {

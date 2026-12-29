@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import { Store, CheckCircle, XCircle, Ban, ShieldCheck, RefreshCw, Filter } from "lucide-react";
@@ -120,6 +121,7 @@ export default function VendorsPage() {
   useEffect(() => {
     fetchVendors();
   }, []);
+  useRefresh(async () => setVendors(await vendorService.getAllVendors()));
 
   // Apply client-side filtering based on active filter section
   const filteredVendors = useMemo(() => {

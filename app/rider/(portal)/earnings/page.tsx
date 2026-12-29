@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, History, Landmark, MessageCircleWarning, Wallet } from "lucide-react";
@@ -25,7 +26,7 @@ type Dialog = { name: "withdraw" } | { name: "bank"; thenWithdraw: boolean } | {
 
 export default function RiderEarningsPage() {
   const { rider, refresh } = useRiderAuth();
-  const { data, error, reload } = useLoad(loadMoney, 60000);
+  const { data, error, reload } = useLoad(loadMoney, LIVE_MS);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [success, setSuccess] = useState("");
   if (!data || !rider) return <LoadState error={error} onRetry={reload} />;

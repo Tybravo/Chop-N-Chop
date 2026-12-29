@@ -108,11 +108,6 @@ function VendorResetPinContent() {
     businessCategory: "",
     businessDescription: "",
     logoUrl: res.profilePictureUrl,
-    vendorStatus: "PENDING",
-    kycStatus: "NOT_SUBMITTED",
-    kycCompleted: false,
-    isStoreOnline: false,
-    joinedAt: new Date().toISOString(),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
