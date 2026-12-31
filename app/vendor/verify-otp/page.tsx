@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, Suspense, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { authService } from "@/services/vendor/auth.service";
-import { useVendorAuth } from "@/context/VendorAuthContext";
 import { Loader2, X, Eye, EyeOff } from "lucide-react";
+import PortalTopBar from "@/components/PortalTopBar";
 
 // Define the shape of our toast notification state
 interface ToastNotification {
@@ -15,8 +15,8 @@ interface ToastNotification {
 
 function VerifyOtpContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const email = searchParams.get("email") || "";
-  const { login } = useVendorAuth();
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -90,8 +90,11 @@ function VerifyOtpContent() {
 
     try {
       setLoading(true);
-      const res = await authService.verifyOtp(email, otpValue);
-      login(res.user, res.token);
+      // Verify OTP but do NOT log the user into a session.
+      // After a successful application, the vendor must wait for admin approval.
+      await authService.verifyOtp(email, otpValue);
+      const businessName = searchParams.get("businessName") || "";
+      router.push(`/vendor/application-pending?businessName=${encodeURIComponent(businessName)}`);
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);
@@ -126,7 +129,9 @@ function VerifyOtpContent() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-black p-4">
+    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-black">
+      <PortalTopBar />
+      <div className="flex-1 flex items-center justify-center p-4">
       <div className="admin-card max-w-md w-full p-8 transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
@@ -209,6 +214,7 @@ function VerifyOtpContent() {
             </button>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

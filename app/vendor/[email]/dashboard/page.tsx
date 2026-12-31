@@ -1,161 +1,85 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { vendorService } from "@/services/vendor/vendor.service";
-import { VendorDashboardStats, VendorProfile } from "@/types/vendor";
-import { 
-  ShoppingBag, 
-  CheckCircle2, 
-  Truck, 
-  PackageCheck, 
-  RotateCcw,
-  Power
-} from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { InstallAppBanner } from "@/components/install/InstallAppBanner";
+import { LoadState } from "@/components/rider/common/LoadState";
+import { Notice } from "@/components/rider/common/Notice";
+import { PageTitle } from "@/components/rider/common/PageTitle";
+import { StatusChip } from "@/components/rider/common/StatusChip";
+import { useVendorAuth } from "@/context/VendorAuthContext";
+import { useLoad } from "@/hooks/useLoad";
+import { LIVE_MS } from "@/hooks/useRefresh";
+import { mealName, shortDay, shortMoment } from "@/lib/drop-times";
+import type { Tone } from "@/lib/rider-labels";
+import { vendorDropService, type VendorDrop } from "@/services/vendor/drop.service";
+
+const APPLICATION: Record<string, { label: string; tone: Tone }> = {
+  APPROVED: { label: "Vendor approved", tone: "green" },
+  PENDING: { label: "Waiting for approval", tone: "yellow" },
+  REJECTED: { label: "Application rejected", tone: "red" },
+  SUSPENDED: { label: "Suspended", tone: "gray" },
+};
+
+const DOCUMENTS: Record<string, { label: string; tone: Tone }> = {
+  NOT_SUBMITTED: { label: "Documents not sent", tone: "gray" },
+  PENDING_REVIEW: { label: "Documents in review", tone: "yellow" },
+  APPROVED: { label: "Documents verified", tone: "green" },
+  REJECTED: { label: "Documents rejected", tone: "red" },
+};
+
+const soldIn = (drop: VendorDrop) => drop.meals.reduce((sum, meal) => sum + meal.soldQty, 0);
 
 export default function VendorDashboardPage() {
-  const [stats, setStats] = useState<VendorDashboardStats | null>(null);
-  const [profile, setProfile] = useState<VendorProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useVendorAuth();
+  const { email } = useParams<{ email: string }>();
+  const { data: drops, error, reload } = useLoad(vendorDropService.getDrops, LIVE_MS);
+  if (!user || !drops) return <LoadState error={error} onRetry={reload} />;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [statsData, profileData] = await Promise.all([
-          vendorService.getStats(),
-          vendorService.getProfile()
-        ]);
-        setStats(statsData);
-        setProfile(profileData);
-      } catch (error) {
-        console.error("Error fetching dashboard data", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  const handleToggleStatus = async () => {
-    if (!profile) return;
-    try {
-      const updated = await vendorService.toggleStoreStatus(!profile.isOpen);
-      setProfile(updated);
-    } catch (error) {
-      console.error("Failed to toggle status", error);
-    }
-  };
-
-  if (loading || !stats || !profile) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[50vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FC6B31]"></div>
-      </div>
-    );
-  }
-
-  const statCards = [
-    { title: "Total Orders", value: stats.totalOrders, icon: ShoppingBag, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-900/20" },
-    { title: "Accepted", value: stats.acceptedOrders, icon: CheckCircle2, color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-indigo-900/20" },
-    { title: "Dispatched", value: stats.dispatchedOrders, icon: Truck, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-900/20" },
-    { title: "Delivered", value: stats.deliveredOrders, icon: PackageCheck, color: "text-green-500", bg: "bg-green-50 dark:bg-green-900/20" },
-    { title: "Returned", value: stats.returnedOrders, icon: RotateCcw, color: "text-red-500", bg: "bg-red-50 dark:bg-red-900/20" },
-  ];
-
-  const workflowStages = [
-    "PENDING", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED"
+  const sellingIn = drops.filter((drop) => drop.meals.length > 0);
+  const facts = [
+    { label: "Meals sold, still to deliver", value: sellingIn.reduce((sum, drop) => sum + soldIn(drop), 0) },
+    { label: "Drops you sell in", value: sellingIn.length },
+    { label: "Drops you can still join", value: drops.filter((drop) => drop.acceptsMeals && drop.meals.length === 0).length },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Store Status Card */}
-      <div className="admin-card p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Store Status</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {profile.isOpen 
-              ? "Your store is open and receiving orders." 
-              : "Your store is closed. You will not receive new orders."}
-          </p>
+      <PageTitle title={user.businessName}>
+        <span className="flex flex-wrap gap-2">
+          {user.vendorStatus && <StatusChip {...APPLICATION[user.vendorStatus]} />}
+          {user.kycStatus && <StatusChip {...DOCUMENTS[user.kycStatus]} />}
+        </span>
+      </PageTitle>
+      <InstallAppBanner />
+      <Notice text={error && "Couldn't get the latest changes. We'll keep trying."} />
+      <dl className="grid sm:grid-cols-3 gap-4">
+        {facts.map(({ label, value }) => (
+          <div key={label} className="admin-card p-5 flex flex-col-reverse">
+            <dt className="text-sm text-gray-500 dark:text-gray-400">{label}</dt>
+            <dd className="text-3xl font-bold text-gray-900 dark:text-white">{value.toLocaleString()}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="admin-card">
+        <div className="p-5 flex items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Coming drops</h2>
+          <Link href={`/vendor/${email}/drops`} className="text-sm font-semibold text-[#c9480f] dark:text-orange-400 hover:underline">Choose your meals</Link>
         </div>
-        <button
-          onClick={handleToggleStatus}
-          className={`relative inline-flex h-10 w-20 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#FC6B31] focus:ring-offset-2 ${
-            profile.isOpen ? "bg-[#FC6B31]" : "bg-gray-200 dark:bg-gray-700"
-          }`}
-        >
-          <span className="sr-only">Toggle store status</span>
-          <span
-            className={`pointer-events-none flex h-8 w-8 transform items-center justify-center rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              profile.isOpen ? "translate-x-5" : "-translate-x-5"
-            }`}
-          >
-            <Power className={`h-4 w-4 ${profile.isOpen ? "text-[#FC6B31]" : "text-gray-400"}`} />
-          </span>
-        </button>
-      </div>
-
-      {/* Summary Cards */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Overview</h3>
-        {/* Mobile: Horizontal carousel, Desktop: Grid */}
-        <div className="flex overflow-x-auto lg:grid lg:grid-cols-5 gap-4 pb-4 snap-x snap-mandatory hide-scrollbar">
-          {statCards.map((stat, idx) => {
-            const Icon = stat.icon;
-            return (
-              <div 
-                key={idx} 
-                className="admin-card min-w-[200px] lg:min-w-0 flex-shrink-0 snap-start p-5 flex flex-col gap-4"
-              >
-                <div className="flex justify-between items-start">
-                  <div className={`p-3 rounded-xl ${stat.bg}`}>
-                    <Icon className={`w-6 h-6 ${stat.color}`} />
-                  </div>
-                </div>
+        {drops.length === 0 ? <p className="p-5 text-sm text-gray-500 dark:text-gray-400">No drops are planned yet. New ones appear here by themselves.</p> : (
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            {drops.map((drop) => (
+              <li key={drop.dropMenuId} className="p-5 flex items-center justify-between gap-3 text-sm">
                 <div>
-                  <h4 className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</h4>
-                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">{stat.title}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white">{mealName(drop.category)}, {shortDay(drop.deliveryDate)}</p>
+                  {drop.ordersCloseAt && <p className="text-gray-500 dark:text-gray-400">Orders close {shortMoment(drop.ordersCloseAt)}</p>}
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Workflow Stepper */}
-      <div className="admin-card p-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Order Workflow</h3>
-        
-        {/* Desktop Horizontal Stepper */}
-        <div className="hidden lg:flex items-center justify-between relative">
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-gray-200 dark:bg-gray-800 -z-10 rounded-full"></div>
-          {workflowStages.map((stage, idx) => (
-            <div key={idx} className="flex flex-col items-center gap-2 bg-white dark:bg-gray-900 px-2">
-              <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-700 flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400 z-10">
-                {idx + 1}
-              </div>
-              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 tracking-wider">
-                {stage.replace(/_/g, " ")}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Mobile Vertical Timeline */}
-        <div className="lg:hidden flex flex-col gap-6 relative">
-          <div className="absolute left-[15px] top-4 bottom-4 w-1 bg-gray-200 dark:bg-gray-800 -z-10 rounded-full"></div>
-          {workflowStages.map((stage, idx) => (
-            <div key={idx} className="flex items-center gap-4">
-              <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-700 flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400 z-10 shrink-0">
-                {idx + 1}
-              </div>
-              <span className="text-sm font-semibold text-gray-700 dark:text-gray-200 tracking-wider">
-                {stage.replace(/_/g, " ")}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
+                <p className="text-right font-medium text-gray-900 dark:text-white">{drop.meals.length === 0 ? "Not selling" : `${soldIn(drop)} sold`}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

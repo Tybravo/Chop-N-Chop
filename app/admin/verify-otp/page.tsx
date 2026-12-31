@@ -3,9 +3,11 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services/admin/auth.service";
+import { profileService } from "@/services/admin/profile.service";
 import { Loader2, KeyRound, X, Eye, EyeOff } from "lucide-react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
-import { LoginResponse } from "@/types/admin";
+import { AdminRole, LoginResponse } from "@/types/admin";
+import PortalTopBar from "@/components/PortalTopBar";
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -51,6 +53,8 @@ function VerifyOtpForm() {
     setIsResending(true);
     setResendMessage("");
     setError("");
+    // Clear the previously entered OTP boxes on resend
+    setOtp(["", "", "", "", "", ""]);
 
     try {
       // Decode the URL-encoded email parameter to ensure it's a valid email string
@@ -103,7 +107,9 @@ function VerifyOtpForm() {
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Clear any previous error/success message before a new action
     setError("");
+    setResendMessage("");
 
     const otpValue = otp.join("");
 
@@ -120,16 +126,39 @@ function VerifyOtpForm() {
       if (res.access_token) {
         localStorage.setItem("admin_access_token", res.access_token);
         localStorage.setItem("admin_refresh_token", res.refresh_token);
-        
+
+        // Fetch the real profile so the sidebar/navbar show the admin's
+        // actual name and profile picture instead of a placeholder.
+        let displayName = email!;
+        let displayAvatar = res.profilePictureUrl && res.profilePictureUrl.trim() !== ""
+          ? res.profilePictureUrl
+          : undefined;
+
+        try {
+          const profile = await profileService.getProfile();
+          const fullName = [profile.firstName, profile.lastName]
+            .filter(Boolean)
+            .join(" ")
+            .trim();
+          if (fullName) displayName = fullName;
+          if (profile.profilePictureUrl && profile.profilePictureUrl.trim() !== "") {
+            displayAvatar = profile.profilePictureUrl;
+          }
+        } catch {
+          // Profile fetch is best-effort — fall back to login response values.
+        }
+
         login({
           id: res.user_id,
-          name: "Admin User", 
+          name: displayName,
           email: email!,
-          role: (res.role as "SUPER_ADMIN" | "SUB_ADMIN") || "SUPER_ADMIN",
+          role: (res.role as AdminRole) || "ADMIN",
           status: (res.status as "ACTIVE" | "INACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED") || "ACTIVE",
-          avatarUrl: res.profilePictureUrl && res.profilePictureUrl.trim() !== "" ? res.profilePictureUrl : undefined,
+          avatarUrl: displayAvatar,
           createdAt: new Date().toISOString(),
         });
+      } else {
+        setError("The server did not sign you in. Please try again.");
       }
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -207,9 +236,6 @@ function VerifyOtpForm() {
                 {showOtp ? <EyeOff className="h-6 w-6" /> : <Eye className="h-6 w-6" />}
               </button>
             </div>
-            <p className="text-xs text-gray-400 mt-2 text-center">
-              Hint: Use &quot;123456&quot; for mock login
-            </p>
           </div>
 
           <button
@@ -249,10 +275,13 @@ function VerifyOtpForm() {
 
 export default function VerifyOtpPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-black p-4">
+    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-black">
+      <PortalTopBar />
+      <div className="flex-1 flex items-center justify-center p-4">
       <Suspense fallback={<Loader2 className="w-8 h-8 animate-spin text-[#FC6B31]" />}>
         <VerifyOtpForm />
       </Suspense>
+      </div>
     </div>
   );
 }

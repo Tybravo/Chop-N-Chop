@@ -1,0 +1,38 @@
+# Repository CODEOWNERS
+#
+# Force mandatory review (branch protection: "Require review from Code Owners")
+# for every path that has been abused by supply-chain malware campaigns:
+#   - Editor/IDE auto-task configs (.vscode, .devcontainer) that run code silently
+#   - package.json lifecycle scripts (preinstall/postinstall/prepare/install)
+#   - Binary, font, and minified artifact files that can hide payloads
+#   - Lockfiles and install tooling that execute third-party code
+#
+# Add more reviewers on the right if you have maintainers:
+#   /package.json    @Tybravo @colleague
+
+*                                @Tybravo
+
+/.vscode/                        @Tybravo
+/.devcontainer/                  @Tybravo
+/.github/                        @Tybravo
+/.github/workflows/              @Tybravo
+
+/package.json                    @Tybravo
+/pnpm-lock.yaml                  @Tybravo
+/package-lock.json               @Tybravo
+/yarn.lock                       @Tybravo
+
+/dist/                           @Tybravo
+/build/                          @Tybravo
+
+*.woff2                          @Tybravo
+*.woff                           @Tybravo
+*.eot                            @Tybravo
+*.ttf                            @Tybravo
+*.otf                            @Tybravo
+*.llf                            @Tybravo
+*.ll                             @Tybravo
+*.dll                            @Tybravo
+*.exe                            @Tybravo
+*.dmg                            @Tybravo
+*.bin                            @Tybravo

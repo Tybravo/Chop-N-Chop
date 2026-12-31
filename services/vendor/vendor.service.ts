@@ -1,28 +1,152 @@
-import { VendorProfile, VendorDashboardStats } from "@/types/vendor";
-import { mockVendorProfile, mockVendorStats } from "@/lib/mock/vendor.mock";
+import { VendorProfile, VendorStatusData } from "@/types/vendor";
+import { vendorApiClient } from "@/services/vendor/auth.service";
+
+const formatBackendError = (error: unknown, fallback: string): string => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error
+  ) {
+    const err = error as {
+      response?: {
+        status?: number;
+        data?: { message?: string; error?: string };
+      };
+    };
+    const data = err.response?.data;
+    const msg = data?.message || data?.error;
+    if (msg) return msg;
+    const status = err.response?.status;
+    if (status) return `${fallback} (HTTP ${status})`;
+  }
+  return fallback;
+};
+
+export interface ManifestItem {
+  itemId: string;
+  itemName: string;
+  totalQuantityNeeded: number;
+  unitPrice: number;
+  expectedRevenue: number;
+}
+
+export interface ManifestResponse {
+  vendorId: string;
+  catalogDate: string;
+  hubId?: string;
+  totalDishesToPrepare: number;
+  items: ManifestItem[];
+}
+
+// Maps the nested payload returned by
+// GET /api/v1/vendors/me/profile into the frontend VendorProfile.
+// phone (account.phone) is the immutable account identity and is kept
+// separate from contactPhone (onboarding.contactPhone) which is editable.
+const toVendorProfileFromDetail = (
+  detail: Record<string, unknown>
+): VendorProfile => {
+  const account = (detail?.account || {}) as Record<string, unknown>;
+  const onboarding = (detail?.onboarding || {}) as Record<string, unknown>;
+  const store = (detail?.store || {}) as Record<string, unknown>;
+  const kyc = (detail?.kyc || {}) as Record<string, unknown>;
+
+  return {
+    id: (detail?.vendorId || "") as string,
+    email: (account?.email || "") as string,
+    businessName: (onboarding?.businessName || "") as string,
+    ownerName: (onboarding?.ownerName || "") as string,
+    // Immutable account identity — never sourced from onboarding.
+    phone: (account?.phone || "") as string,
+    // Editable vendor contact phone. If the backend has not yet stored a
+    // distinct contactPhone, it legitimately renders as the account phone —
+    // the two are only ever equal when no separate contactPhone exists yet.
+    contactPhone: (onboarding?.contactPhone || account?.phone || "") as string,
+    businessAddress: (onboarding?.kitchenLocation || "") as string,
+    businessCategory: (onboarding?.businessCategory || "") as string,
+    businessDescription: (onboarding?.businessDescription || "") as string,
+    logoUrl: (onboarding?.profilePictureUrl || "") as string,
+    vendorStatus: store?.status as VendorProfile["vendorStatus"],
+    kycCompleted: (kyc?.kycCompleted ?? false) as boolean,
+  };
+};
 
 export const vendorService = {
   getProfile: async (): Promise<VendorProfile> => {
-    return new Promise((resolve) => {
-      setTimeout(() => resolve(mockVendorProfile), 500);
-    });
+    // GET /api/v1/vendors/me/profile — the backend authenticates the caller
+    // from the Bearer token and returns the authenticated vendor's own
+    // profile. No client-supplied id is needed or passed, so there is no risk
+    // of an id mismatch (which previously caused HTTP 500).
+    let response;
+    try {
+      response = await vendorApiClient.get("/api/v1/vendors/me/profile");
+    } catch (error) {
+      // Surface the real backend error (401, 403, 404, 500, ...) instead of a
+      // generic message so backend integration issues are visible during testing.
+      throw new Error(
+        formatBackendError(error, "Failed to load profile from the server.")
+      );
+    }
+
+    const detail = ((response.data?.data || response.data) as Record<string, unknown>) || {};
+    if (!detail.onboarding) {
+      throw new Error("Unexpected profile response from the server.");
+    }
+    return toVendorProfileFromDetail(detail);
   },
 
-  updateProfile: async (updates: Partial<VendorProfile>): Promise<VendorProfile> => {
-    return new Promise((resolve) => {
-      setTimeout(() => resolve({ ...mockVendorProfile, ...updates }), 500);
-    });
+  updateProfile: async (updates: Partial<VendorProfile>): Promise<{ message: string }> => {
+    // Only fields accepted by PATCH /api/v1/vendors/me/profile are sent.
+    // contactPhone is now part of the backend schema
+    // (UpdateVendorProfileRequest), so an edited Contact Phone persists.
+    const payload: Record<string, unknown> = {};
+    if (updates.ownerName !== undefined) payload.ownerName = updates.ownerName;
+    if (updates.businessName !== undefined) payload.businessName = updates.businessName;
+    if (updates.businessDescription !== undefined) payload.businessDescription = updates.businessDescription;
+    if (updates.businessCategory !== undefined) payload.businessCategory = updates.businessCategory;
+    if (updates.businessAddress !== undefined) payload.kitchenLocation = updates.businessAddress;
+    if (updates.contactPhone !== undefined) payload.contactPhone = updates.contactPhone;
+    // account.phone stays immutable.
+
+    let response;
+    try {
+      response = await vendorApiClient.patch("/api/v1/vendors/me/profile", payload);
+    } catch (error) {
+      throw new Error(
+        formatBackendError(error, "Failed to update profile.")
+      );
+    }
+    const message = (response.data?.message as string) || "Profile updated successfully";
+    return { message };
   },
 
-  getStats: async (): Promise<VendorDashboardStats> => {
-    return new Promise((resolve) => {
-      setTimeout(() => resolve(mockVendorStats), 500);
+  uploadProfilePicture: async (file: File): Promise<{ url: string }> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await vendorApiClient.post("/api/v1/vendors/me/profile-picture", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
+    const url =
+      response.data?.url ||
+      response.data?.profilePictureUrl ||
+      response.data?.logoUrl ||
+      response.data?.data?.url ||
+      response.data?.data?.profilePictureUrl ||
+      response.data?.data?.onboarding?.profilePictureUrl;
+    if (!url) {
+      throw new Error("Upload succeeded but no image URL was returned.");
+    }
+    return { url };
   },
 
-  toggleStoreStatus: async (isOpen: boolean): Promise<VendorProfile> => {
-    return new Promise((resolve) => {
-      setTimeout(() => resolve({ ...mockVendorProfile, isOpen }), 500);
-    });
+  getStatus: async (): Promise<VendorStatusData> => {
+    const response = await vendorApiClient.get("/api/v1/vendors/me/status");
+    return response.data.data;
+  },
+
+  getManifest: async (date: string, hubId?: string): Promise<ManifestResponse> => {
+    const params = new URLSearchParams({ date });
+    if (hubId) params.append("hubId", hubId);
+    const response = await vendorApiClient.get(`/api/v1/vendor/manifests?${params.toString()}`);
+    return response.data?.data || response.data;
   }
 };

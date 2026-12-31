@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { authService } from "@/services/vendor/auth.service";
-import { Mail, Lock, Loader2, Eye, EyeOff, X } from "lucide-react";
+import { useVendorAuth } from "@/context/VendorAuthContext";
+import { Mail, Lock, Loader2, Eye, EyeOff, X, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import PortalTopBar from "@/components/PortalTopBar";
 
 export default function VendorLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({ show: false, type: "error", message: "" });
+
+  const { login } = useVendorAuth();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,8 +27,8 @@ export default function VendorLoginPage() {
 
     try {
       setLoading(true);
-      await authService.login({ email, pin });
-      router.push(`/vendor/verify-otp?email=${encodeURIComponent(email)}`);
+      const res = await authService.login({ email, pin });
+      login(res.user, res.token);
     } catch (err: unknown) {
       setToast({
         show: true,
@@ -39,8 +41,19 @@ export default function VendorLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-black p-4">
+    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-black">
+      <PortalTopBar />
+      <div className="flex-1 flex items-center justify-center p-4">
       <div className="admin-card max-w-md w-full p-8 transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+        <div className="mb-6">
+          <Link 
+            href="/vendor" 
+            className="inline-flex items-center gap-1.5 text-gray-500 hover:text-[#FC6B31] dark:text-gray-400 dark:hover:text-[#FC6B31] transition-colors text-sm font-medium"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            <span>Back to Home</span>
+          </Link>
+        </div>
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
               Login as a Vendor
@@ -84,9 +97,9 @@ export default function VendorLoginPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   PIN
                 </label>
-                <a href="#" className="text-sm font-medium text-[#FC6B31] hover:text-[#e35014] transition-colors">
+                <Link href="/vendor/forgot-pin" className="text-sm font-medium text-[#FC6B31] hover:text-[#e35014] transition-colors">
                   Forgot PIN?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -95,9 +108,17 @@ export default function VendorLoginPage() {
                 <input
                   type={showPin ? "text" : "password"}
                   value={pin}
-                  onChange={(e) => setPin(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "" || (/^\d+$/.test(value) && value.length <= 4)) {
+                      setPin(value);
+                    }
+                  }}
                   className="block w-full pl-10 pr-10 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-[#FC6B31] focus:border-[#FC6B31] bg-white dark:bg-gray-800 text-gray-900 dark:text-white transition-colors"
                   placeholder="••••"
+                  maxLength={4}
+                  inputMode="numeric"
+                  pattern="\d*"
                   required
                 />
                 <button
@@ -131,6 +152,7 @@ export default function VendorLoginPage() {
             </Link>
           </p>
         </div>
+      </div>
       </div>
     </div>
   );

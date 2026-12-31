@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "name": "Chop'n Chop",
+  "short_name": "Chop'n Chop",
+  "description": "Order meals in planned drops, delivered to your door.",
+  "start_url": "/customer/home",
+  "scope": "/customer",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFBF7",
+  "theme_color": "#FC6B31",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/customer-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/customer-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/customer-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/customer-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

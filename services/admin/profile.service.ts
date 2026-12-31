@@ -1,4 +1,4 @@
-import { adminApiClient } from "@/lib/axios";
+import { adminApiClient } from "@/lib/api/adminApiClient";
 import { UserProfileResponse, UpdateProfilePayload, ChangePinPayload } from "@/types/admin";
 import axios from "axios";
 

@@ -5,7 +5,7 @@ import { User, Shield, Camera, Upload, Loader2, Eye, EyeOff, X } from "lucide-re
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { profileService } from "@/services/admin/profile.service";
 import { UserProfileResponse } from "@/types/admin";
-import Image from "next/image";
+import { SafeAvatar } from "@/components/SafeAvatar";
 
 export default function ProfilePage() {
   const { user, updateUser } = useAdminAuth();
@@ -21,6 +21,12 @@ export default function ProfilePage() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState("");
   const [updateSuccess, setUpdateSuccess] = useState("");
+  // Refs to the success/error banners so we can scroll them into view when they appear.
+  const updateSuccessRef = useRef<HTMLDivElement>(null);
+  const pinSuccessRef = useRef<HTMLDivElement>(null);
+  const updateErrorRef = useRef<HTMLDivElement>(null);
+  const pinErrorRef = useRef<HTMLDivElement>(null);
+  const pictureErrorRef = useRef<HTMLDivElement>(null);
 
   // Picture Upload State
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +65,20 @@ export default function ProfilePage() {
     fetchProfile();
   }, []);
 
+  // When a notification banner appears, bring it into view so the user sees
+  // the feedback immediately (banners render above the form/actions).
+  useEffect(() => {
+    const banner =
+      updateSuccessRef.current ||
+      updateErrorRef.current ||
+      pinSuccessRef.current ||
+      pinErrorRef.current ||
+      pictureErrorRef.current;
+    if (banner) {
+      banner.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [updateSuccess, updateError, pinSuccess, pinError, pictureError]);
+
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center min-h-[60vh]">
@@ -68,7 +88,7 @@ export default function ProfilePage() {
   }
 
   // Helper to handle Google Avatar sizing per backend instructions
-  let avatarUrl = "https://i.pravatar.cc/150?img=47"; // Default fallback
+  let avatarUrl = "/avatar-placeholder.svg"; // Default fallback
   if (liveProfile?.profilePictureUrl && liveProfile.profilePictureUrl.trim() !== "") {
     avatarUrl = liveProfile.profilePictureUrl;
   } else if (user?.avatarUrl && user.avatarUrl.trim() !== "") {
@@ -101,6 +121,20 @@ export default function ProfilePage() {
       });
       
       setLiveProfile(updatedProfile);
+      
+      // Sync the updated name to the auth context so the sidebar header and
+      // navbar immediately reflect the change (the page re-fetch also happens
+      // on reload, but updateUser keeps it live without one).
+      const updatedFullName = [updatedProfile.firstName, updatedProfile.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      updateUser({
+        name: updatedFullName || user?.name || "Admin",
+        email: updatedProfile.email || user?.email,
+        avatarUrl: updatedProfile.profilePictureUrl || user?.avatarUrl,
+      });
+      
       setUpdateSuccess("Profile updated successfully!");
       
     } catch (error: unknown) {
@@ -118,9 +152,9 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Optional: Add some client-side validation for size (e.g. 800KB = 819200 bytes)
-    if (file.size > 819200) {
-      setPictureError("Image must be smaller than 800KB");
+    // Optional: Add some client-side validation for size (e.g. 1500KB = 1536000 bytes)
+    if (file.size > 1536000) {
+      setPictureError("Image must be smaller than 1500KB");
       return;
     }
 
@@ -235,7 +269,7 @@ export default function ProfilePage() {
           </h2>
 
           {pictureError && (
-            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm flex justify-between items-center">
+            <div ref={pictureErrorRef} className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm flex justify-between items-center">
               <span>{pictureError}</span>
               <button type="button" onClick={() => setPictureError("")} className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 focus:outline-none">
                 <X className="w-4 h-4" />
@@ -245,7 +279,7 @@ export default function ProfilePage() {
 
           <div className="flex items-center gap-6">
             <div className="relative h-24 w-24 rounded-full overflow-hidden border-4 border-gray-100 dark:border-gray-800 shadow-sm">
-              <Image
+              <SafeAvatar
                 src={avatarUrl}
                 alt="Profile Picture"
                 fill
@@ -286,7 +320,7 @@ export default function ProfilePage() {
           </h2>
           
           {updateError && (
-            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm flex justify-between items-center">
+            <div ref={updateErrorRef} className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm flex justify-between items-center">
               <span>{updateError}</span>
               <button type="button" onClick={() => setUpdateError("")} className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 focus:outline-none">
                 <X className="w-4 h-4" />
@@ -294,7 +328,7 @@ export default function ProfilePage() {
             </div>
           )}
           {updateSuccess && (
-            <div className="mb-6 p-3 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 rounded-lg text-sm flex justify-between items-center">
+            <div ref={updateSuccessRef} className="mb-6 p-3 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 rounded-lg text-sm flex justify-between items-center">
               <span>{updateSuccess}</span>
               <button type="button" onClick={() => setUpdateSuccess("")} className="text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-200 focus:outline-none">
                 <X className="w-4 h-4" />
@@ -384,7 +418,7 @@ export default function ProfilePage() {
           </h2>
 
           {pinError && (
-            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm flex justify-between items-center">
+            <div ref={pinErrorRef} className="mb-6 p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm flex justify-between items-center">
               <span>{pinError}</span>
               <button type="button" onClick={() => setPinError("")} className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 focus:outline-none">
                 <X className="w-4 h-4" />
@@ -392,7 +426,7 @@ export default function ProfilePage() {
             </div>
           )}
           {pinSuccess && (
-            <div className="mb-6 p-3 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 rounded-lg text-sm flex justify-between items-center">
+            <div ref={pinSuccessRef} className="mb-6 p-3 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 rounded-lg text-sm flex justify-between items-center">
               <span>{pinSuccess}</span>
               <button type="button" onClick={() => setPinSuccess("")} className="text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-200 focus:outline-none">
                 <X className="w-4 h-4" />

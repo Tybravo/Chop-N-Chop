@@ -1,55 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { vendorService } from "@/services/vendor/vendor.service";
+import { useLoad } from "@/hooks/useLoad";
+import { LIVE_MS } from "@/hooks/useRefresh";
 import { payoutService } from "@/services/vendor/payout.service";
-import { VendorDashboardStats, PayoutRecord } from "@/types/vendor";
-import { Wallet, History, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, Wallet, History } from "lucide-react";
+
+const loadMoney = () => Promise.all([payoutService.getWallet(), payoutService.getPayouts()]);
 
 export default function PayoutPage() {
-  const [stats, setStats] = useState<VendorDashboardStats | null>(null);
-  const [history, setHistory] = useState<PayoutRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [requesting, setRequesting] = useState(false);
+  const { data, error } = useLoad(loadMoney, LIVE_MS);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  if (!data && error) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Payouts</h1>
+        <div role="alert" className="flex items-center gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-100 dark:border-red-800/30 text-sm">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          {error}
+        </div>
+      </div>
+    );
+  }
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [statsData, historyData] = await Promise.all([
-        vendorService.getStats(),
-        payoutService.getPayouts()
-      ]);
-      setStats(statsData);
-      setHistory(historyData);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRequestPayout = async () => {
-    if (!stats || stats.availableBalance <= 0) return;
-    setRequesting(true);
-    try {
-      const newPayout = await payoutService.requestPayout(stats.availableBalance);
-      setHistory([newPayout, ...history]);
-      // Optimistically update stats
-      setStats({ ...stats, availableBalance: 0 });
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setRequesting(false);
-    }
-  };
-
-  if (loading || !stats) {
+  if (!data) {
     return <div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FC6B31]"></div></div>;
   }
+
+  const [wallet, history] = data;
 
   return (
     <div className="space-y-6">
@@ -61,27 +38,20 @@ export default function PayoutPage() {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-white/80 text-sm font-medium">Available Balance</p>
-              <h3 className="text-3xl font-bold mt-2">₦{stats.availableBalance.toLocaleString()}</h3>
+              <h3 className="text-3xl font-bold mt-2">₦{wallet.availableBalance.toLocaleString()}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-xl"><Wallet className="w-6 h-6 text-white" /></div>
           </div>
-          <button 
-            onClick={handleRequestPayout}
-            disabled={stats.availableBalance <= 0 || requesting}
-            className="w-full mt-6 py-2.5 bg-white text-[#FC6B31] rounded-lg font-bold hover:bg-gray-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {requesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Request Payout <ArrowRight className="w-4 h-4" /></>}
-          </button>
         </div>
 
         <div className="admin-card p-6 flex flex-col justify-center">
-          <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">Total Earnings</p>
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-2">₦{stats.totalEarnings.toLocaleString()}</h3>
+          <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">Pending (orders not delivered yet)</p>
+          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-2">₦{wallet.pendingEscrowBalance.toLocaleString()}</h3>
         </div>
 
         <div className="admin-card p-6 flex flex-col justify-center">
-          <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">Completed Orders Earnings</p>
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-2">₦{stats.completedOrdersEarnings.toLocaleString()}</h3>
+          <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">Total Withdrawn</p>
+          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-2">₦{wallet.totalWithdrawn.toLocaleString()}</h3>
         </div>
       </div>
 

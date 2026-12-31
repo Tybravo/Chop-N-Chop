@@ -1,0 +1,600 @@
+"use client";
+
+import { useRefresh } from "@/hooks/useRefresh";
+import { useState, useEffect } from "react";
+import { SafeAvatar } from "@/components/SafeAvatar";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import axios from "axios";
+import { customerApiClient } from "@/lib/api/customerApiClient";
+import { PinDialog } from "@/components/customer/auth/PinDialog";
+import { authService } from "@/services/customer/auth.service";
+import {
+  MapPin,
+  FileText,
+  Car,
+  Ticket,
+  Settings,
+  LogOut,
+  ArrowLeft,
+  Camera,
+  Loader2,
+  Edit3,
+  Moon,
+  Sun,
+  KeyRound,
+  ChevronRight,
+  Plus,
+  Trash2,
+  Heart,
+} from "lucide-react";
+import { AddressBook } from "@/components/customer/address/AddressBook";
+import { HubList } from "@/components/customer/address/HubList";
+import { FavoriteMeals } from "@/components/customer/meals/FavoriteMeals";
+import { OrderAgain } from "@/components/customer/orders/OrderAgain";
+import { trackingPath } from "@/components/customer/orders/OrderCard";
+import { StatusChip } from "@/components/rider/common/StatusChip";
+import { mealsLabel, naira, orderDate, orderState } from "@/lib/order-labels";
+import { orderService, type CustomerOrder } from "@/services/customer/order.service";
+import { UserProfile } from "./page";
+
+interface SavedVehicle {
+  id: string;
+  label?: string;
+  make: string;
+  model?: string;
+  color: string;
+  plate: string;
+  isPrimary: boolean;
+  plateNumber?: string;
+}
+
+interface DesktopProfileProps {
+  profile: UserProfile | null;
+  isLoading: boolean;
+  avatarUrl?: string;
+  isUploadingPic?: boolean;
+  onUploadClick?: () => void;
+  onOpenEdit?: () => void;
+  isGuest?: boolean;
+}
+
+export default function DesktopProfileDashboard({ profile, isLoading, avatarUrl, isUploadingPic, onUploadClick, onOpenEdit, isGuest }: DesktopProfileProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState(isGuest ? "settings" : "orders");
+  const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
+  const [fetchingVehicles, setFetchingVehicles] = useState(false);
+  const [vehicleFormError, setVehicleFormError] = useState("");
+  const [vehicleStatusMessage, setVehicleStatusMessage] = useState("");
+
+  // Settings (match mobile)
+  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+
+  const [pastOrders, setPastOrders] = useState<CustomerOrder[]>([]);
+  const [fetchingOrders, setFetchingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+
+  const [promoCode, setPromoCode] = useState("");
+  const [promoStatus, setPromoStatus] = useState<"idle" | "applying" | "applied" | "error">("idle");
+  const [promoMsg, setPromoMsg] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState("");
+  const [newVehicle, setNewVehicle] = useState({ plateNumber: "", model: "", color: "" });
+  const [submittingVehicle, setSubmittingVehicle] = useState(false);
+  const [deletingVehicleId, setDeletingVehicleId] = useState<string | null>(null);
+
+  useEffect(() => { if (isGuest) setActiveTab("settings"); }, [isGuest]);
+
+  useEffect(() => {
+    const fetchVehicles = async () => {
+      setFetchingVehicles(true);
+      try {
+        const res = await customerApiClient.get("/api/v1/user/vehicles");
+        const data = res.data?.data || res.data || [];
+        const mapped: SavedVehicle[] = (Array.isArray(data) ? data : []).map((v) => {
+          const vehicle = v as Record<string, unknown>;
+          return {
+            id: vehicle.id as string,
+            label: (vehicle.label as string) || (vehicle.model as string) || "",
+            make: (vehicle.model as string) || (vehicle.make as string) || "",
+            color: (vehicle.color as string) || "",
+            plate: (vehicle.plateNumber as string) || (vehicle.plate as string) || "",
+            plateNumber: vehicle.plateNumber as string | undefined,
+            isPrimary: Boolean(vehicle.isDefault || vehicle.isPrimary),
+          };
+        });
+        setVehicles(mapped);
+      } catch (err) {
+        console.error("Failed to fetch vehicles", err);
+      } finally {
+        setFetchingVehicles(false);
+      }
+    };
+    fetchVehicles();
+  }, []);
+
+  const fetchVehicles = async () => {
+    setFetchingVehicles(true);
+    try {
+      const res = await customerApiClient.get("/api/v1/user/vehicles");
+      const data = res.data?.data || res.data || [];
+      const mapped: SavedVehicle[] = (Array.isArray(data) ? data : []).map((v) => {
+        const vehicle = v as Record<string, unknown>;
+        return {
+          id: vehicle.id as string,
+          label: (vehicle.label as string) || (vehicle.model as string) || "",
+          make: (vehicle.model as string) || (vehicle.make as string) || "",
+          color: (vehicle.color as string) || "",
+          plate: (vehicle.plateNumber as string) || (vehicle.plate as string) || "",
+          plateNumber: vehicle.plateNumber as string | undefined,
+          isPrimary: Boolean(vehicle.isDefault || vehicle.isPrimary),
+        };
+      });
+      setVehicles(mapped);
+    } catch (err) {
+      console.error("Failed to fetch vehicles", err);
+    } finally {
+      setFetchingVehicles(false);
+    }
+  };
+
+  const fetchOrders = async () => {
+    setFetchingOrders(true);
+    try {
+      setPastOrders((await orderService.getOrders()).orders);
+      setOrdersError("");
+    } catch (err) {
+      setOrdersError(err instanceof Error ? err.message : "Failed to load orders");
+    } finally {
+      setFetchingOrders(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+  useRefresh(async () => setPastOrders((await orderService.getOrders()).orders));
+
+  const handleAddVehicle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const model = newVehicle.model.trim();
+    const plate = newVehicle.plateNumber.trim();
+    if (!model || !plate) {
+      setVehicleFormError("Model and plate number are required.");
+      return;
+    }
+    setSubmittingVehicle(true);
+    setVehicleFormError("");
+    setVehicleStatusMessage("");
+    try {
+      await customerApiClient.post("/api/v1/user/vehicles/add", {
+        plateNumber: plate,
+        model,
+        color: newVehicle.color.trim() || "",
+        isDefault: !vehicles.some((v) => v.isPrimary),
+      });
+      await fetchVehicles();
+      setNewVehicle({ plateNumber: "", model: "", color: "" });
+      setVehicleStatusMessage("Vehicle saved.");
+    } catch (err) {
+      setVehicleFormError(
+        axios.isAxiosError(err)
+          ? err.response?.data?.message || err.response?.data?.error || "Failed to save vehicle."
+          : "Failed to save vehicle."
+      );
+    } finally {
+      setSubmittingVehicle(false);
+    }
+  };
+
+  const handleDeleteVehicle = async (id: string) => {
+    setDeletingVehicleId(id);
+    setVehicleStatusMessage("");
+    try {
+      await customerApiClient.delete(`/api/v1/user/vehicles/${id}`);
+      setVehicles((prev) => prev.filter((v) => v.id !== id));
+      setVehicleStatusMessage("Vehicle removed.");
+    } catch (err) {
+      console.error("Failed to delete vehicle", err);
+      setVehicleStatusMessage("Failed to remove vehicle.");
+      fetchVehicles().catch(() => {});
+    } finally {
+      setDeletingVehicleId(null);
+    }
+  };
+  
+  // FIX 1: Lazily initialize state to prevent synchronous setState warning on mount
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    if (typeof document !== "undefined") {
+      return document.documentElement.classList.contains("dark");
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    // Use matchMedia to listen for dark mode changes without setState in effect
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handler = (e: MediaQueryListEvent) => {
+      if (isDarkMode !== e.matches) {
+        setIsDarkMode(e.matches);
+      }
+    };
+    mediaQuery.addEventListener("change", handler);
+    return () => mediaQuery.removeEventListener("change", handler);
+  }, [isDarkMode]);
+
+  const toggleDarkMode = () => {
+    const newMode = !isDarkMode;
+    setIsDarkMode(newMode);
+    if (newMode) {
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("theme", "dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+    }
+  };
+
+  const handleApplyPromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = promoCode.trim().toUpperCase();
+    if (!code) { setPromoStatus("error"); setPromoMsg("Enter a promo code."); return; }
+    const cartId = typeof window !== "undefined" ? localStorage.getItem("chopnchop_active_cart_id") : null;
+    if (!cartId) { setPromoStatus("error"); setPromoMsg("Add items to your cart first, then apply a promo code."); return; }
+    setPromoStatus("applying"); setPromoMsg("");
+    try {
+      await customerApiClient.post(`/api/v1/carts/${cartId}/promo`, { promoCode: code });
+      setAppliedPromo(code); setPromoStatus("applied"); setPromoMsg(`Promo code ${code} applied.`);
+    } catch (err) {
+      setPromoStatus("error");
+      setPromoMsg(axios.isAxiosError(err) ? (err.response?.data?.message || "Invalid or expired promo code.") : "Unable to apply promo.");
+    }
+  };
+
+  const handleRemovePromo = async () => {
+    const cartId = typeof window !== "undefined" ? localStorage.getItem("chopnchop_active_cart_id") : null;
+    if (!cartId) return;
+    try { await customerApiClient.delete(`/api/v1/carts/${cartId}/promo`); } catch {}
+    setAppliedPromo(""); setPromoStatus("idle"); setPromoMsg(""); setPromoCode("");
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto p-6 md:p-10 space-y-8">
+      
+      {/* Back Button + Header */}
+      <div className="flex items-center justify-between gap-4 border-b border-gray-200 dark:border-zinc-800 pb-6">
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => router.push('/customer/home')}
+            className="w-11 h-11 rounded-full bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 flex items-center justify-center text-gray-700 dark:text-gray-300 shadow-sm hover:bg-gray-50 dark:hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FC6B31] transition-colors"
+            aria-label="Go back to the previous page"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="relative shrink-0">
+            <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#FC6B31]/20 shrink-0 shadow-sm bg-orange-50 relative">
+              <SafeAvatar 
+                src={avatarUrl || "/avatar-placeholder.svg"} 
+                alt="Profile Avatar" 
+                fill
+                className="object-cover"
+              />
+              {isUploadingPic && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[1px]">
+                  <Loader2 className="w-5 h-5 text-white animate-spin" />
+                </div>
+              )}
+            </div>
+            {!isGuest && onUploadClick && (
+              <button
+                type="button"
+                onClick={onUploadClick}
+                disabled={isUploadingPic}
+                className="absolute -bottom-1 -right-1 w-8 h-8 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full flex items-center justify-center border-2 border-white dark:border-zinc-900 shadow-sm transition-transform active:scale-95 disabled:opacity-50"
+                aria-label="Upload profile picture"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div>
+            <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+              {isLoading 
+                ? "Loading Profile..." 
+                : profile ? `Welcome back, ${profile.firstName || profile.lastName || "User"}` : "Guest User"
+              }
+            </h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Manage your orders, hubs, vehicles, and account settings.
+            </p>
+            {!profile && !isLoading && (
+              <button
+                type="button"
+                onClick={() => router.push("/customer/login")}
+                className="mt-2 text-[12px] font-bold text-[#FC6B31] hover:underline"
+              >
+                Log in or create an account
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {!isGuest && profile && onOpenEdit && (
+            <button
+              type="button"
+              onClick={onOpenEdit}
+              className="flex items-center gap-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-4 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition-colors"
+            >
+              <Edit3 className="w-4 h-4" /> Edit Profile
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        
+        {/* Sidebar Navigation */}
+        <div className="space-y-1 bg-white dark:bg-zinc-900 p-3 rounded-2xl border border-gray-100 dark:border-zinc-800 h-fit shadow-sm">
+          {(isGuest
+            ? [{ id: "settings", label: "App Settings & Preferences", icon: Settings }]
+            : [
+                { id: "orders", label: "Order History", icon: FileText },
+                { id: "promos", label: "Promos & Rewards", icon: Ticket },
+                { id: "locations", label: "Addresses & Hubs", icon: MapPin },
+                { id: "vehicles", label: "Drive-Thru Vehicles", icon: Car },
+                { id: "favorites", label: "Favorites & Quick Reorder", icon: Heart },
+                { id: "settings", label: "App Settings & Security", icon: Settings },
+              ]).map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${
+                  isActive 
+                    ? "bg-[#FC6B31] text-white shadow-md shadow-orange-500/20" 
+                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content Panel */}
+        <div className="lg:col-span-3 space-y-6">
+
+          {isGuest && activeTab !== "settings" ? (
+            <div className="bg-white dark:bg-zinc-900 p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm text-center space-y-3">
+              <h3 className="text-[16px] font-extrabold text-gray-900 dark:text-white">Log in to access this</h3>
+              <p className="text-[13px] text-gray-500">Order History, Promos & Rewards, Saved Hubs, Vehicles, and Favorites are available after you sign in.</p>
+              <button type="button" onClick={() => router.push("/customer/login")} className="rounded-full bg-[#FC6B31] px-5 py-2.5 text-[13px] font-bold text-white">Log in / Sign up</button>
+            </div>
+          ) : (<>
+          {activeTab === "orders" && (
+            <div className="bg-white dark:bg-zinc-900 p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Order History</h2>
+              </div>
+
+              {ordersError && (
+                <p className="text-[12px] font-medium text-red-600 dark:text-red-400">{ordersError}</p>
+              )}
+
+              {fetchingOrders ? (
+                <div className="flex justify-center py-8">
+                  <div className="w-6 h-6 border-2 border-[#FC6B31] border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : pastOrders.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No orders yet. Place your first order to get started.</p>
+                  {!profile && (
+                    <button
+                      type="button"
+                      onClick={() => router.push("/customer/login")}
+                      className="bg-[#FC6B31] text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-orange-600 transition-colors"
+                    >
+                      Log in to view all orders
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-gray-50 dark:bg-zinc-800/50 text-gray-400 font-semibold text-xs uppercase">
+                      <tr>
+                        <th className="p-4 rounded-l-xl">Order ID</th>
+                        <th className="p-4">Date</th>
+                        <th className="p-4">Meals</th>
+                        <th className="p-4">Total</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4 rounded-r-xl"><span className="sr-only">Details</span></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-zinc-800">
+                      {pastOrders.map((order) => (
+                        <tr key={order.id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/30">
+                          <td className="p-4 font-bold text-gray-900 dark:text-white">{order.reference}</td>
+                          <td className="p-4 text-gray-500">{orderDate(order.createdAt)}</td>
+                          <td className="p-4 text-gray-700 dark:text-gray-300 font-medium">{mealsLabel(order.items)}</td>
+                          <td className="p-4 font-bold text-gray-900 dark:text-white">{naira(order.total)}</td>
+                          <td className="p-4"><StatusChip {...orderState(order.status)} /></td>
+                          <td className="p-4">
+                            <div className="flex gap-4">
+                              <Link href={trackingPath(order.id)} className="text-xs font-bold text-[#FC6B31] hover:underline">Details</Link>
+                              {orderState(order.status).finished && <OrderAgain meals={order.items} className="text-xs font-bold text-[#FC6B31] whitespace-nowrap hover:underline disabled:opacity-60" />}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+
+          {activeTab === "promos" && (
+            <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Promos & Rewards</h2>
+                <p className="text-xs text-gray-500 mt-1">Apply a promo code to your active cart</p>
+              </div>
+              <form onSubmit={handleApplyPromo} className="flex flex-col sm:flex-row gap-3">
+                <input value={promoCode} onChange={(e) => { setPromoCode(e.target.value); if (promoStatus !== "applying") { setPromoStatus("idle"); setPromoMsg(""); } }}
+                  placeholder="Enter promo code" maxLength={24}
+                  className="min-w-0 flex-1 rounded-[18px] border border-gray-200 bg-white px-5 py-3.5 text-[14px] font-bold text-gray-900 outline-none focus:border-[#FC6B31] dark:border-zinc-800 dark:bg-zinc-900 dark:text-white" />
+                <button type="submit" disabled={promoStatus === "applying"}
+                  className="flex items-center justify-center gap-2 rounded-[18px] bg-gray-900 px-6 py-3.5 text-[14px] font-bold text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900">
+                  {promoStatus === "applying" ? <><Loader2 className="h-4 w-4 animate-spin" /> Applying</> : "Apply"}
+                </button>
+              </form>
+              {promoMsg && (
+                <p className={`rounded-xl px-4 py-3 text-[13px] font-medium ${promoStatus === "error" ? "bg-red-50 text-red-700 dark:bg-red-950/20 dark:text-red-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300"}`}>{promoMsg}</p>
+              )}
+              {appliedPromo ? (
+                <div className="flex items-center justify-between gap-3 rounded-[20px] border border-emerald-100 bg-emerald-50 p-4 dark:border-emerald-900/30 dark:bg-emerald-950/20">
+                  <div><h3 className="text-[14px] font-extrabold text-emerald-800 dark:text-emerald-200">Promo applied</h3><p className="text-[13px] text-emerald-700 dark:text-emerald-300"><span className="font-bold">{appliedPromo}</span> is applied to your cart.</p></div>
+                  <button type="button" onClick={handleRemovePromo} className="text-[12px] font-bold text-emerald-700 hover:underline dark:text-emerald-300">Remove</button>
+                </div>
+              ) : (
+                <div role="status" className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-gray-200 p-10 text-center dark:border-zinc-800">
+                  <Ticket className="mb-3 h-8 w-8 text-gray-300 dark:text-zinc-700" />
+                  <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">No coupons available</h4>
+                  <p className="mt-1 text-[13px] text-gray-500">Rewards and promo offers will appear here when they&apos;re available. You can still apply a code above.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "locations" && (
+            <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-8">
+              <section className="space-y-4">
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Your addresses</h2>
+                <AddressBook />
+              </section>
+              <section className="space-y-4">
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Our hubs</h2>
+                <HubList />
+              </section>
+            </div>
+          )}
+
+          {activeTab === "vehicles" && (
+            <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Drive-Thru Vehicles</h2>
+                <p className="text-xs text-gray-500 mt-1">Saved vehicles help staff identify you during pickup.</p>
+              </div>
+              <form onSubmit={handleAddVehicle} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <input required value={newVehicle.model} onChange={(e) => setNewVehicle({ ...newVehicle, model: e.target.value })} placeholder="Model (e.g. Camry)"
+                  className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#FC6B31] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white" />
+                <input required value={newVehicle.plateNumber} onChange={(e) => setNewVehicle({ ...newVehicle, plateNumber: e.target.value })} placeholder="Plate number"
+                  className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#FC6B31] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white" />
+                <input value={newVehicle.color} onChange={(e) => setNewVehicle({ ...newVehicle, color: e.target.value })} placeholder="Color"
+                  className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#FC6B31] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white" />
+                <button type="submit" disabled={submittingVehicle}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#FC6B31] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">
+                  {submittingVehicle ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add
+                </button>
+              </form>
+              {vehicleFormError && <p className="text-[12px] font-medium text-red-600">{vehicleFormError}</p>}
+              {vehicleStatusMessage && <p className="text-[12px] font-medium text-emerald-600">{vehicleStatusMessage}</p>}
+              {fetchingVehicles ? (
+                <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-[#FC6B31]" /></div>
+              ) : vehicles.length === 0 ? (
+                <div role="status" className="rounded-[24px] border border-dashed border-gray-200 p-10 text-center dark:border-zinc-800">
+                  <Car className="mx-auto mb-3 h-8 w-8 text-gray-300 dark:text-zinc-700" />
+                  <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">No saved vehicles</h4>
+                  <p className="mt-1 text-[13px] text-gray-500">Add a vehicle to make pickup identification faster.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {vehicles.map((v) => (
+                    <div key={v.id} className={`flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-gray-50/50 p-4 transition-opacity dark:border-zinc-800 dark:bg-zinc-800/30 ${deletingVehicleId === v.id ? "opacity-50" : ""}`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/30 dark:text-indigo-400"><Car className="h-5 w-5" /></div>
+                        <div className="min-w-0">
+                          <h4 className="text-[14px] font-bold text-gray-900 dark:text-white truncate">{v.model || v.make || "Vehicle"}</h4>
+                          <p className="text-[12px] text-gray-500">{[v.color, v.plateNumber || v.plate].filter(Boolean).join(" • ")}</p>
+                        </div>
+                      </div>
+                      <button type="button" disabled={deletingVehicleId === v.id} onClick={() => handleDeleteVehicle(v.id)} className="shrink-0 rounded-full p-2 text-red-500 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950/20" aria-label="Remove vehicle">
+                        {deletingVehicleId === v.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "favorites" && (
+            <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
+              <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Favorites & Quick Reorder</h2>
+              <FavoriteMeals />
+            </div>
+          )}
+
+          {activeTab === "settings" && (
+            <div className="space-y-6">
+              <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
+                <div>
+                  <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Appearance</h2>
+                  <p className="text-xs text-gray-500 mt-1">Theme and display preferences</p>
+                </div>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-700/50">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-orange-50 dark:bg-zinc-800 flex items-center justify-center">
+                      {isDarkMode ? <Moon className="w-5 h-5 text-indigo-400" /> : <Sun className="w-5 h-5 text-[#FC6B31]" />}
+                    </div>
+                    <div>
+                      <span className="text-sm font-bold text-gray-900 dark:text-white block">Dark Mode</span>
+                      <span className="text-[11px] text-gray-400">Currently: <strong className="capitalize">{isDarkMode ? "dark" : "light"}</strong></span>
+                    </div>
+                  </div>
+                  <button type="button" role="switch" aria-checked={isDarkMode} onClick={toggleDarkMode}
+                    className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-300 shadow-inner ${isDarkMode ? "bg-zinc-900 border-indigo-500" : "bg-orange-100 border-[#FC6B31]"}`}>
+                    <span className="absolute left-2 text-[10px]">☀️</span><span className="absolute right-2 text-[10px]">🌙</span>
+                    <span className={`pointer-events-none relative inline-block h-6 w-6 transform rounded-full bg-white shadow-md transition duration-300 ${isDarkMode ? "translate-x-8" : "translate-x-1"}`} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-zinc-900 p-6 sm:p-8 rounded-[28px] border border-gray-100 dark:border-zinc-800 shadow-sm space-y-4">
+                <div>
+                  <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">Security</h2>
+                  <p className="text-xs text-gray-500 mt-1">Manage your PIN and account security</p>
+                </div>
+                <button type="button" onClick={() => setIsPinModalOpen(true)}
+                  className="w-full flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-700/50 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-orange-50 dark:bg-zinc-800 text-[#FC6B31] flex items-center justify-center"><KeyRound className="w-5 h-5" /></div>
+                    <div className="text-left"><span className="text-sm font-bold text-gray-900 dark:text-white block">Security PIN</span><span className="text-[11px] text-gray-400">Create or change the PIN you sign in with</span></div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-gray-400" />
+                </button>
+                <div className="pt-2">
+                  <button type="button" onClick={() => { authService.signOut(); router.push("/customer/login"); }}
+                    className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-extrabold text-red-500 border border-red-100 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors">
+                    <LogOut className="w-4 h-4" /> Log Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          </>) }
+
+          {isPinModalOpen && <PinDialog onClose={() => setIsPinModalOpen(false)} />}
+
+        </div>
+
+      </div>
+    </div>
+  );
+}

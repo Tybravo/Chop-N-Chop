@@ -1,0 +1,39 @@
+{
+  "id": "/vendor",
+  "name": "Chop'n Chop Vendor",
+  "short_name": "CNC Vendor",
+  "description": "Put your meals on sale in drops and see what to cook.",
+  "start_url": "/vendor/login",
+  "scope": "/vendor",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F26A21",
+  "theme_color": "#F26A21",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/vendor-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/vendor-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/vendor-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/vendor-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

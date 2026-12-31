@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShoppingCart, Menu as MenuIcon } from 'lucide-react';
-import { useCartStore } from '@/store/cartStore';
+import { useCartStore } from '@/store/useCartStore';
 import { useUiStore } from '@/store/uiStore';
 import { Button } from './Button';
 import { ThemeToggle } from './ThemeToggle';
@@ -106,7 +106,7 @@ export function Navbar() {
             )}
           </Button>
           
-          <Link href="/checkout" className="hidden sm:block">
+          <Link href="/customer/checkout" className="hidden sm:block">
             <Button variant="primary" className="cnc-breath-btn bg-secondary hover:bg-secondary-light text-secondary-foreground border-2 border-primary">
               Checkout
             </Button>

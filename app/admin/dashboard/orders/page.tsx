@@ -1,89 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { PackageSearch } from "lucide-react";
+import { LiveTable } from "@/components/admin/LiveTable";
+import { ORDER_COLUMNS } from "@/components/admin/order-columns";
 import { dashboardService } from "@/services/admin/dashboard.service";
-import { Order } from "@/types/admin";
-import { Loader2, PackageSearch } from "lucide-react";
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  return <Suspense><Orders /></Suspense>;
+}
 
-  useEffect(() => {
-    async function fetchOrders() {
-      try {
-        const data = await dashboardService.getOrders();
-        setOrders(data);
-      } catch (error) {
-        console.error("Failed to load orders", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchOrders();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="h-full flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-10 h-10 animate-spin text-[#FC6B31]" />
-      </div>
-    );
-  }
+function Orders() {
+  const search = useSearchParams().get("search") ?? undefined;
+  const load = useCallback((page: number) => dashboardService.getOrders(page, search), [search]);
 
   return (
-    <>
-      <div className="flex items-center gap-4 mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
-          All Orders
-        </h1>
-        <span className="flex items-center gap-2 px-3 py-1 bg-orange-50 text-[#FC6B31] rounded-full text-sm font-medium border border-orange-100">
-          <PackageSearch className="w-4 h-4" />
-          {orders.length} Orders
-        </span>
-      </div>
-
-      <div className="admin-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="text-gray-400 font-medium bg-gray-50/50 dark:bg-gray-800/50">
-              <tr>
-                <th className="px-6 py-4 font-normal">Order ID</th>
-                <th className="px-6 py-4 font-normal">Customer</th>
-                <th className="px-6 py-4 font-normal">Meal</th>
-                <th className="px-6 py-4 font-normal text-center">Qty</th>
-                <th className="px-6 py-4 font-normal text-center">Payment</th>
-                <th className="px-6 py-4 font-normal">Batch</th>
-                <th className="px-6 py-4 font-normal">Destination</th>
-                <th className="px-6 py-4 font-normal">Time</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 dark:divide-gray-800 text-gray-700 dark:text-white font-medium">
-              {orders.map((order, idx) => (
-                <tr key={idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
-                  <td className="px-6 py-4 text-gray-500 dark:text-white font-mono text-xs">{order.id}</td>
-                  <td className="px-6 py-4 font-semibold">{order.customer}</td>
-                  <td className="px-6 py-4">{order.meal}</td>
-                  <td className="px-6 py-4 text-center">{order.qty}</td>
-                  <td className="px-6 py-4 text-center">
-                    <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                        order.payment === "Paid"
-                          ? "bg-green-50 text-green-600 border border-green-100"
-                          : "bg-orange-50 text-orange-500 border border-orange-100"
-                      }`}
-                    >
-                      {order.payment}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-gray-500 dark:text-white">{order.batch}</td>
-                  <td className="px-6 py-4 text-gray-600 dark:text-white">{order.destination}</td>
-                  <td className="px-6 py-4">{order.time}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
+    <div className="space-y-4">
+      {/* Another search starts at its first page again */}
+      <LiveTable key={search} title={search ? `Orders with "${search}"` : "All Orders"} icon={PackageSearch} noun="orders" load={load} columns={ORDER_COLUMNS} />
+      {search && <Link href="/admin/dashboard/orders" className="inline-block text-sm font-semibold text-[#c9480f] dark:text-orange-400 hover:underline">Show all orders</Link>}
+    </div>
   );
 }

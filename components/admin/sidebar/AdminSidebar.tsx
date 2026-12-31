@@ -5,13 +5,11 @@ import Link from "next/link";
 import {
   LayoutGrid,
   ShoppingCart,
-  ChefHat,
   Truck,
+  MapPin,
   Settings,
   LogOut,
   Headset,
-  SquareDashedBottom,
-  Crosshair,
   ArrowRightToLine,
   ArrowLeftToLine,
   Users,
@@ -20,25 +18,32 @@ import {
   BarChart3,
   Bell,
   Shield,
-  Activity
+  Activity,
+  Layers,
+  Warehouse,
+  Clock3,
+  Banknote
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
+import { SafeAvatar } from "@/components/SafeAvatar";
 
 type MenuItem = { name: string; href: string; icon: React.ElementType; role?: "SUPER_ADMIN" };
 
 const MENU_ITEMS: MenuItem[] = [
   { name: "Overview", href: "/admin/dashboard", icon: LayoutGrid },
   { name: "View Summary", href: "/admin/dashboard/summary", icon: Activity },
+  { name: "Categories", href: "/admin/dashboard/categories", icon: Layers },
   { name: "Admins", href: "/admin/dashboard/admins", icon: Shield, role: "SUPER_ADMIN" },
   { name: "Orders", href: "/admin/dashboard/orders", icon: ShoppingCart },
-  { name: "Batches", href: "/admin/batches", icon: SquareDashedBottom },
-  { name: "Kitchen", href: "/admin/kitchen", icon: ChefHat },
   { name: "Customers", href: "/admin/dashboard/customers", icon: Users },
   { name: "Vendors", href: "/admin/dashboard/vendors", icon: Store },
   { name: "Riders", href: "/admin/dashboard/riders", icon: Truck },
+  { name: "Manage Zone", href: "/admin/zones", icon: MapPin },
+  { name: "Manage Hub", href: "/admin/hubs", icon: Warehouse },
+  { name: "Drop Off Window", href: "/admin/drop-window", icon: Clock3 },
   { name: "Transactions", href: "/admin/dashboard/transactions", icon: CreditCard },
-  { name: "Delivery Status", href: "/admin/delivery", icon: Crosshair },
+  { name: "Payouts & Refunds", href: "/admin/dashboard/approvals", icon: Banknote },
   { name: "Analytics", href: "/admin/dashboard/analytics", icon: BarChart3 },
 ];
 
@@ -76,14 +81,33 @@ export function AdminSidebar() {
   return (
     <aside
       className={`bg-[#26292C] text-white transition-all duration-300 flex flex-col relative z-30 ${
-        collapsed ? "w-20" : "w-64"
-      } h-screen shrink-0 font-sans`}
-    >
-      {/* Header */}
-      <div className={`flex items-center h-16 px-4 bg-white ${collapsed ? 'justify-center' : 'justify-between'}`}>
-        {!collapsed && (
+        collapsed ? "w-20" : "w-64"}
+      h-full shrink-0 font-sans`}>
+      <div className={`flex items-center h-16 px-4 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        {!collapsed && user ? (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-gray-200 shrink-0">
+              <SafeAvatar
+                src={user?.avatarUrl && user.avatarUrl.trim() !== "" ? user.avatarUrl : "/avatar-placeholder.svg"}
+                alt={user?.name || "Admin"}
+                fill
+                sizes="36px"
+                className="object-cover"
+                unoptimized
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-gray-900 dark:text-white truncate whitespace-nowrap">
+                {user?.name || "Admin"}
+              </p>
+              <p className="text-[10px] text-gray-400 dark:text-gray-300 truncate whitespace-nowrap">
+                {user?.role || "ADMIN"}
+              </p>
+            </div>
+          </div>
+        ) : (
           <span className="text-xl font-extrabold text-[#FC6B31] tracking-tight">
-            Chop n&apos; Chop
+            A
           </span>
         )}
         <button
@@ -97,6 +121,9 @@ export function AdminSidebar() {
           )}
         </button>
       </div>
+
+      {/* Main Navigation */}
+
 
       {/* Main Navigation */}
       <div className="flex-1 overflow-y-auto py-6">

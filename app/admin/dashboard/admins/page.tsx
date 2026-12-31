@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefresh } from "@/hooks/useRefresh";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { staffService } from "@/services/admin/staff.service";
 import { AdminUser, InviteAdminPayload } from "@/types/admin";
@@ -93,6 +94,8 @@ export default function AdminsPage() {
   const { user } = useAdminAuth();
   const router = useRouter();
 
+  const [loadError, setLoadError] = useState("");
+
   // Invite Admin Modal State
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteForm, setInviteForm] = useState<InviteAdminPayload>({
@@ -111,16 +114,17 @@ export default function AdminsPage() {
   const fetchAdmins = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const data = await staffService.getAdmins();
       
       // Filter the live data so this specific page ONLY shows internal administrative staff.
       // Excludes VENDOR, RIDER, and CUSTOMER which belong on their own dedicated pages.
-      const internalStaffRoles = ["SUPER_ADMIN", "ORG_ADMIN", "ADMIN", "SUB_ADMIN", "OFFICE_STAFF"];
+      const internalStaffRoles = ["SUPER_ADMIN", "ORG_ADMIN", "ADMIN", "FINANCE_ADMIN", "HUB_STAFF"];
       const filteredAdmins = data.filter(user => internalStaffRoles.includes(user.role));
       
       setAdmins(filteredAdmins);
     } catch (error) {
-      console.error("Failed to load admins", error);
+      setLoadError(error instanceof Error ? error.message : "Failed to load admins.");
     } finally {
       setLoading(false);
     }
@@ -212,6 +216,7 @@ export default function AdminsPage() {
       fetchAdmins();
     }
   }, [user, router, fetchAdmins]);
+  useRefresh(() => { if (user?.role === "SUPER_ADMIN") return fetchAdmins(); });
 
   if (loading && admins.length === 0) {
     return (
@@ -241,6 +246,12 @@ export default function AdminsPage() {
           Invite Admin
         </button>
       </div>
+
+      {loadError && (
+        <div role="alert" className="mb-6 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm">
+          {loadError}
+        </div>
+      )}
 
       <div className="admin-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
@@ -298,7 +309,7 @@ export default function AdminsPage() {
                   </td>
                 </tr>
               ))}
-              {admins.length === 0 && !loading && (
+              {admins.length === 0 && !loading && !loadError && (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
                     No admins found.
@@ -409,7 +420,9 @@ export default function AdminsPage() {
                     >
                       <option value="" disabled>Select Role</option>
                       <option value="ADMIN">Admin</option>
-                      <option value="STAFF">Staff</option>
+                      <option value="ORG_ADMIN">Organisation admin</option>
+                      <option value="FINANCE_ADMIN">Finance admin (approves refunds and payouts)</option>
+                      <option value="HUB_STAFF">Hub staff</option>
                       <option value="VENDOR">Vendor</option>
                       <option value="RIDER">Rider</option>
                     </select>

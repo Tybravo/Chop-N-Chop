@@ -7,6 +7,7 @@ import { useAdminAuth } from "@/context/AdminAuthContext";
 import { Lock, Loader2, ArrowLeft, Eye, EyeOff, X } from "lucide-react";
 import Link from "next/link";
 import { AdminUser, AdminRole } from "@/types/admin";
+import PortalTopBar from "@/components/PortalTopBar";
 
 function ResetPinContent() {
   const router = useRouter();
@@ -74,15 +75,29 @@ function ResetPinContent() {
     }
   };
 
+  const clearMessages = () => {
+    setError("");
+    setSuccessMsg("");
+  };
+
+  const clearPins = () => {
+    setNewPin("");
+    setConfirmPin("");
+  };
+
   const handleResend = async () => {
     if (!email || resending) return;
     
-    setError("");
-    setSuccessMsg("");
+    clearMessages();
+    // Clear the previously entered OTP and PIN boxes on resend
+    setOtp(["", "", "", "", "", ""]);
+    clearPins();
     setResending(true);
     
     try {
       await authService.initiateRecovery({ email });
+      // Focus the first OTP box after clearing
+      inputRefs.current[0]?.focus();
       setSuccessMsg("Code resent successfully! Check your email.");
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -97,7 +112,8 @@ function ResetPinContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    // Clear any previous success/error message before a new action
+    clearMessages();
 
     const fullOtp = otp.join("");
     
@@ -131,12 +147,12 @@ function ResetPinContent() {
 
       // Auto login user into context
       const userData: AdminUser = {
-        id: res.user_id || "admin-1",
+        id: res.user_id,
         email: email,
         role: (res.role as AdminRole) || "ADMIN",
         status: "ACTIVE" as const,
         createdAt: new Date().toISOString(),
-        avatarUrl: res.profilePictureUrl || "https://i.pravatar.cc/150?img=47"
+        avatarUrl: res.profilePictureUrl || "/avatar-placeholder.svg"
       };
 
       login(userData);
@@ -155,7 +171,9 @@ function ResetPinContent() {
   if (!email) return null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-black p-4">
+    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-black">
+      <PortalTopBar />
+      <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-xl overflow-hidden border border-[#fd8b5d] dark:border-[#e35014] transition-all duration-300 hover:-translate-y-1 hover:shadow-glow-orange dark:hover:shadow-[0_0_25px_rgba(252,107,49,0.6)]">
         <div className="p-8">
           <div className="mb-6">
@@ -304,6 +322,7 @@ function ResetPinContent() {
 
           </form>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
-import { adminApiClient } from "@/lib/axios";
+import { adminApiClient } from "@/lib/api/adminApiClient";
 import { AdminUser, InviteAdminPayload, InviteAdminResponse } from "@/types/admin";
-import { MOCK_ADMINS } from "@/lib/mock/admin.mock";
+import { formatApiError } from "@/lib/format-error";
 import axios from "axios";
 
 export const staffService = {
@@ -29,15 +29,7 @@ export const staffService = {
       const response = await adminApiClient.get(url);
       return response.data;
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response) {
-        console.error(`Failed to fetch live admins. Status: ${error.response.status}`, error.response.data);
-        if (error.response.status === 401 || error.response.status === 403) {
-          throw error;
-        }
-      } else {
-        console.error("Failed to fetch live admins. Network error or CORS.", error);
-      }
-      return MOCK_ADMINS;
+      throw new Error(formatApiError(error, "Failed to load admins."));
     }
   },
 

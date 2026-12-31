@@ -15,8 +15,11 @@ export function Modal({ isOpen, onClose, title, children, className, ...props }:
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-secondary/60 backdrop-blur-sm p-4">
-      <div 
+    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-secondary/60 backdrop-blur-sm p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className={cn(
           "w-full max-w-md bg-background rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] border border-secondary-light/20",
           className
@@ -27,6 +30,7 @@ export function Modal({ isOpen, onClose, title, children, className, ...props }:
           <h2 className="text-lg font-bold text-foreground">{title}</h2>
           <button 
             onClick={onClose}
+            aria-label="Close"
             className="p-2 rounded-full hover:bg-secondary-light/10 transition-colors text-foreground/60"
           >
             <X size={20} />

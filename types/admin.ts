@@ -1,4 +1,4 @@
-export type AdminRole = "SUPER_ADMIN" | "ORG_ADMIN" | "ADMIN" | "SUB_ADMIN" | "OFFICE_STAFF" | "RIDER" | "CUSTOMER" | "VENDOR";
+export type AdminRole = "SUPER_ADMIN" | "ORG_ADMIN" | "ADMIN" | "FINANCE_ADMIN" | "HUB_STAFF" | "SUB_ADMIN" | "OFFICE_STAFF" | "RIDER" | "CUSTOMER" | "VENDOR";
 
 export interface UserProfileResponse {
   id: string;
@@ -71,7 +71,7 @@ export interface InviteAdminPayload {
   email: string;
   phone: string;
   assignedBrand: "CHOP_N_CHOP" | "DRIVE_THRU_AFIA" | "";
-  role: "ADMIN" | "STAFF" | "VENDOR" | "RIDER" | "";
+  role: "ORG_ADMIN" | "ADMIN" | "FINANCE_ADMIN" | "HUB_STAFF" | "VENDOR" | "RIDER" | "";
 }
 
 export interface InviteAdminResponse {
@@ -80,99 +80,200 @@ export interface InviteAdminResponse {
   data: string;
 }
 
-export interface Order {
-  id: string;
-  customer: string;
-  meal: string;
-  qty: number;
-  payment: 'Paid' | 'Pending';
-  batch: string;
-  destination: string;
-  time: string;
+/** A page of a list; pages count from 0. */
+export interface Page<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
 }
 
-export interface DispatchRider {
-  id: string;
-  name: string;
-  batch: string;
-  status: 'In Transit' | 'Awaiting Pickup' | 'Delayed';
-  location: string;
-  eta?: string;
-  delay?: string;
-  avatarUrl: string;
-}
-
-export interface Issue {
-  id: string;
-  type: 'success' | 'warning' | 'error';
-  title: string;
-  description: string;
-}
-
-export interface PerformanceStats {
-  completedBatches: number;
-  delayedBatches: number;
-  onTimeRate: number;
-  handoverSuccess: number;
-}
-
-export interface DashboardStats {
-  totalOrders: number;
-  ordersFromYesterday: number;
-  paidOrders: number;
-  pendingOrders: number;
-  activeBatches: number;
-  readyForPickup: number;
-  totalRevenue: number;
-  revenueFromYesterday: number;
+export interface AdminOverview {
+  ordersToday: number;
+  ordersYesterday: number;
+  paidToday: number;
+  receivedToday: number;
+  receivedYesterday: number;
+  /** Paid orders of all days that haven't reached the customer. */
+  toDeliver: number;
+  deliveredToday: number;
+  notDelivered: number;
+  customers: number;
+  newCustomersThisWeek: number;
   activeVendors: number;
-  newVendors: number;
   activeRiders: number;
-  newRiders: number;
-  totalCustomers: number;
-  newCustomers: number;
-  pendingDeliveries: number;
-  delayedDeliveries: number;
-  rejectedDeliveries: number;
-  rejectedThisWeek: number;
 }
 
-export interface DashboardData {
-  stats: DashboardStats;
-  recentOrders: Order[];
-  dispatchStatus: DispatchRider[];
-  issues: Issue[];
-  performance: PerformanceStats;
-  recentAdmins: AdminUser[];
+export interface AdminOrder {
+  id: string;
+  status: string;
+  totalAmount: number;
+  createdAt: string;
+  customerName: string;
+  deliveryDate: string | null;
+  deliveryAddress: string | null;
+  items: { name: string; quantity: number }[];
 }
 
-export interface Customer {
+export interface AdminCustomer {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  status: string;
+  joinedAt: string | null;
+  paidOrders: number;
+}
+
+export interface AdminPayment {
+  id: string;
+  reference: string;
+  orderId: string;
+  customerEmail: string | null;
+  amount: number;
+  refundedAmount: number | null;
+  method: string | null;
+  status: "PENDING" | "SUCCESS" | "FAILED" | "REFUNDED";
+  createdAt: string;
+}
+
+export interface Zone {
   id: string;
   name: string;
-  email: string;
-  phone: string;
-  totalOrders: number;
+  code: string;
+  description: string;
+  hubId: string;
+  status: "DRAFT" | "ACTIVE" | "INACTIVE";
+  baseDeliveryFee: number;
+  estimatedDeliveryMinutes: number;
+  boundary: Record<string, unknown>;
+}
+
+export interface CreateZonePayload {
+  name: string;
+  code: string;
+  description: string;
+  hubId: string;
+  baseDeliveryFee: number;
+  estimatedDeliveryMinutes: number;
+}
+
+export interface UpdateZonePayload {
+  name: string;
+  code: string;
+  description: string;
+  hubId: string;
+  baseDeliveryFee: number;
+  estimatedDeliveryMinutes: number;
+}
+
+export interface OpeningTime {
+  hour: number;
+  minute: number;
+  second: number;
+  nano: number;
+}
+
+export interface Hub {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  latitude: number;
+  longitude: number;
   status: "ACTIVE" | "INACTIVE";
-  joinedAt: string;
+  openingTime: OpeningTime;
+  closingTime: OpeningTime;
 }
 
-export interface Vendor {
-  id: string;
-  businessName: string;
-  ownerName: string;
-  email: string;
-  status: "APPROVED" | "PENDING" | "REJECTED";
-  rating: number;
-  joinedAt: string;
+export interface CreateHubPayload {
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  /** Backend expects LocalTime as a "HH:mm:ss" string. */
+  openingTime: string;
+  closingTime: string;
 }
 
-export interface Transaction {
+export interface UpdateHubPayload {
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  /** Backend expects LocalTime as a "HH:mm:ss" string. */
+  openingTime: string;
+  closingTime: string;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Drop Off Windows
+// ---------------------------------------------------------------------------
+
+export type DropWindowType = "BREAKFAST" | "LUNCH" | "DINNER" | "ALL_DAY";
+
+export const DROP_WINDOW_TYPES: DropWindowType[] = [
+  "BREAKFAST",
+  "LUNCH",
+  "DINNER",
+  "ALL_DAY",
+];
+
+/** Times are in Lagos time. */
+export interface ConfigureDropWindowRequest {
+  meals: DropWindowType[];
+  /** "YYYY-MM-DD" */
+  deliveryDate: string;
+  /** "YYYY-MM-DDTHH:mm" */
+  ordersOpenAt: string;
+  ordersCloseAt: string;
+  /** "HH:mm" on the day of delivery. Two hours after orders close when left out. */
+  vendorsArriveBy?: string;
+  /** Times customers can choose at checkout, for each meal. Only used for a new drop. */
+  deliveryTimes?: NewDeliveryTime[];
+}
+
+/** One meal menu (e.g. LUNCH) inside a drop window. */
+export interface DropMenuSummary {
   id: string;
-  orderId: string;
-  customerName: string;
-  amount: number;
-  status: "SUCCESS" | "PENDING" | "FAILED";
-  date: string;
-  paymentMethod: string;
+  category: string;
+  status?: string;
+  /** When vendors have to be at the hub, in Lagos time. */
+  vendorDropoffDeadline?: string;
+}
+
+/** A time customers can choose at checkout. */
+export interface DeliveryTime {
+  id: string;
+  startTime: string;
+  endTime: string;
+  maxOrders: number;
+  bookedOrders: number;
+}
+
+export interface NewDeliveryTime {
+  /** 24-hour "HH:mm". */
+  startTime: string;
+  endTime: string;
+  maxOrders: number;
+}
+
+export interface DropWindowResponse {
+  id: string;
+  status?: string;
+  /** "YYYY-MM-DD" */
+  deliveryDate: string;
+  /** "YYYY-MM-DDTHH:mm:ss" */
+  ordersOpenAt: string;
+  ordersCloseAt: string;
+  dropMenus: DropMenuSummary[];
 }
 
